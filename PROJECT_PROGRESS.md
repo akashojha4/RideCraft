@@ -2080,3 +2080,7 @@ Built for video 05 ("How to brake") at the user's request: every animation the v
 - FrictionCircle relabelled (current cornering demand / requested braking demand / combined grip demand / available grip limit / maximum braking capacity remaining "in total"), capacity marker + over-limit segment; maths unchanged (a²+b² ≤ (μg)²), verified by browser checks.
 - AbsLayout: separate "wheel speed recovers" phase + 5-step strip. AbsCycle: zoomed one-cycle chart with numbered pins. LineChart: optional `pins` prop.
 - tests/e2e/p9test.mjs friction-circle section updated (earlier lesson-list check in that file is stale and unrelated).
+
+
+## Deployed (2026-12-05)
+Commit 4dab3c3 pushed to main and live on www.ridecraft.in: all braking-chapter simulations (reviews 1–4) plus the gear-series cockpit work and the "Why gears exist" lesson (previously marked not deployed). Checked by HTTP only (new bundle served, key pages 200, unknown URL 404).
