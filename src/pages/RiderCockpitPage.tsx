@@ -6,6 +6,8 @@ import { InsideTheMachine } from '@/components/cockpit/machine/InsideTheMachine'
 import { MachineSummary } from '@/components/cockpit/machine/MachineSummary'
 import { ModeSwitcher, type CockpitMode } from '@/components/cockpit/ModeSwitcher'
 import { RiderCockpit } from '@/components/cockpit/RiderCockpit'
+import { GearSpeedPlot } from '@/components/cockpit/GearSpeedPlot'
+import { ClutchLinkPanel } from '@/components/cockpit/ClutchLinkPanel'
 import { roadSceneFor } from '@/components/cockpit/roadScene'
 import { RoadPreview } from '@/components/cockpit/road/RoadPreview'
 import { ScenarioCard } from '@/components/cockpit/scenario/ScenarioCard'
@@ -33,6 +35,7 @@ import { cn } from '@/lib/cn'
 import { leverForClamp } from '@/lib/mechanics/clutch'
 import { REDLINE_RPM, REVERSED_PATTERN, STANDARD_PATTERN } from '@/lib/mechanics/gearbox'
 import { leanForCurvature } from '@/lib/simulation/cockpitWorld'
+import { rideFeel } from '@/lib/simulation/rideFeel'
 import { nextHint } from '@/lib/simulation/cockpitHints'
 import { progress as progressStore } from '@/lib/progress/store'
 import { guidedComplete } from '@/lib/simulation/guided'
@@ -235,7 +238,10 @@ export default function RiderCockpitPage() {
     : !guide.active
     ? freeMessage
     : mistake && !guide.stepDone
-      ? `${mistake.title}: ${mistake.text}`
+      ? // With clutchless changes allowed, a refused shift has its own reason (the gear is under load).
+        mistake.id === 'shift-without-clutch' && cockpitSim.clutchless && controls.shift
+        ? controls.shift.note
+        : `${mistake.title}: ${mistake.text}`
       : complete
         ? 'Scenario complete — well done.'
         : !sim.clock.playing && sim.snapshot.state.distance === 0
@@ -286,7 +292,7 @@ export default function RiderCockpitPage() {
         frictionZone: FRICTION_ZONE,
       }}
       controls={watchingDemo ? undefined : { ...controls, keyHandlers }}
-      road={{ motion: road, idling: s.running && Math.abs(s.speed) < 0.3, scene, curvature: worldSpec?.curvature, lean: leanForCurvature(s.speed, worldSpec?.curvature ?? 0) }}
+      road={{ motion: road, idling: s.running && Math.abs(s.speed) < 0.3, ...rideFeel(s, inputs, d), scene, curvature: worldSpec?.curvature, lean: leanForCurvature(s.speed, worldSpec?.curvature ?? 0) }}
       engine={watchingDemo ? undefined : { running: s.running, onStart: start, onStop: stop }}
       highlight={hl.zones}
       nudge={watchingDemo && watchState.status !== 'done' ? watchState.nudge : undefined}
@@ -385,10 +391,36 @@ export default function RiderCockpitPage() {
     </p>
   )
   const map = worldSpec?.pose && road.pose ? <TopDownMap pose={road.pose} steer={controls.steer} onSteer={controls.setSteer} /> : null
+  // The live gear graph: where the engine sits against the five gear lines as the learner rides.
+  const gearPlot = (
+    <GearSpeedPlot
+      kmh={Math.max(0, d.kmh)}
+      rpm={s.running ? d.engineRpm : 0}
+      gear={inputs.gear}
+      running={s.running}
+      clamp={d.clamp}
+      locked={s.locked}
+      slipping={d.slipping}
+      history={sim.snapshot.history}
+    />
+  )
+  // Engine against wheel side through the clutch: the two speeds part, slip and lock as the clutch moves.
+  const clutchLink = (
+    <ClutchLinkPanel
+      engineRpm={s.running ? d.engineRpm : 0}
+      wheelRpm={d.wheelSideRpm}
+      gear={inputs.gear}
+      link={!s.running ? 'off' : inputs.gear === 0 ? 'neutral' : d.clamp <= 0 ? 'in' : s.locked ? 'locked' : 'slipping'}
+      history={sim.snapshot.history}
+      now={sim.snapshot.t}
+    />
+  )
   const status = (
     <>
       {legend}
       {map}
+      {gearPlot}
+      {clutchLink}
     </>
   )
   const chainStrip = <CauseEffectChain chain={chain} active={focus.stage} onActiveChange={(stage, parts) => setFocus({ stage, parts })} />
@@ -623,6 +655,15 @@ export default function RiderCockpitPage() {
               <span className="block text-ink">Levers spring back when released</span>
               <span className="block text-sm text-ink-muted">
                 As on a real motorcycle: let go and the throttle closes, the clutch and brakes release. Best on a touch screen with several fingers. With a mouse or the keyboard, leave it off: each control stays where you leave it, so you can hold the clutch while you work the throttle.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" role="switch" data-clutchless checked={cockpitSim.clutchless} onChange={(e) => cockpitSim.setClutchless(e.target.checked)} className="mt-1 size-4 accent-[var(--color-ignition-500)]" />
+            <span>
+              <span className="block text-ink">Advanced: allow gear changes without the clutch</span>
+              <span className="block text-sm text-ink-muted">
+                A real gearbox lets an experienced rider change gear without the clutch, but only with the throttle rolled off so the gears aren’t under load, and even then the change can be harsh. Learn with the clutch first; this is here to show why.
               </span>
             </span>
           </label>

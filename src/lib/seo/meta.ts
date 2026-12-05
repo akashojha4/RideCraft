@@ -127,6 +127,7 @@ const STATIC: Record<string, Omit<PageMeta, 'path'>> = {
 /** Keyword-aware titles for lessons whose plain titles undersell what they answer. */
 const LESSON_TITLES: Record<string, string> = {
   'basics/understanding-clutch': 'How a Motorcycle Clutch Works — Friction Zone and Biting Point',
+  'basics/why-gears-exist': 'Why Do Motorcycles Have Gears? Torque, Hills and Speed Explained',
   'basics/understanding-gears': 'Understanding Motorcycle Gears — Why Five Gears and Which to Use',
   'riding-situations/using-the-clutch': 'How to Use a Motorcycle Clutch — Control by Control',
   'riding-situations/changing-gear': 'How to Change Gears on a Motorcycle — Up and Down',

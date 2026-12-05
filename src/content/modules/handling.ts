@@ -374,6 +374,7 @@ export const handlingLessons: Lesson[] = [
           { term: 'Wet paint, metal covers, diesel', definition: 'As low as 0.2. Cross them upright, without braking or accelerating.' },
         ],
       },
+      { type: 'illustration', illustration: 'surface-grip', caption: 'The same tyre on five common road surfaces: its grip budget, and how far it takes to stop.' },
       {
         type: 'example',
         body: [

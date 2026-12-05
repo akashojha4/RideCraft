@@ -15,6 +15,7 @@ import {
 } from '@/lib/mechanics/powertrain'
 import type { PartId } from '@/components/motorcycle/parts'
 import type { Assumption, CausalLink, Explanation, SimModel } from '../model'
+import { rideFeel } from '../rideFeel'
 
 /*
  * The real-time powertrain (lib/mechanics/powertrain.ts) as a SimModel: the clutch–throttle,
@@ -125,6 +126,7 @@ export function explainPowertrain(s: PowertrainState, i: PowertrainInputs, d: Po
   if (!s.running) return { tone: 'danger', title: 'Engine stalled', text: 'The engine was dragged below its minimum speed.', chain }
   if (i.gear === 0) return { tone: 'info', title: 'Neutral', text: 'No gear is engaged, so the engine and rear wheel turn independently.', chain }
   if (d.slipping) return { tone: 'caution', title: 'Clutch slipping', text: 'Engine and wheel side turn at different speeds; the clutch passes only part of the engine’s torque and turns the difference into heat.', chain }
+  if (s.locked && rideFeel(s, i, d).lug > 0.15) return { tone: 'caution', title: 'Engine labouring', text: 'Low revs under load: the engine shudders and pulls weakly. Change down a gear (or ease off) so it can spin faster.', chain }
   if (s.locked) return { tone: 'ok', title: 'Clutch locked', text: 'Engine and rear wheel turn together through the gears.', chain }
   return { tone: 'info', title: 'Clutch disengaged', text: 'The engine is disconnected from the gearbox.', chain }
 }

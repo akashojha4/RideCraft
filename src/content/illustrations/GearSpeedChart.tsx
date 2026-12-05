@@ -65,13 +65,19 @@ export default function GearSpeedChart() {
           onPointerMove={onPointerMove}
         >
           {/* Zones */}
-          <rect x={P.left} y={y(LUG_RPM)} width={P.right - P.left} height={y(0) - y(LUG_RPM)} className="fill-surface-overlay" opacity={0.55} />
-          <rect x={P.left} y={y(MAX_RPM)} width={P.right - P.left} height={y(REDLINE_RPM) - y(MAX_RPM)} className="fill-danger-500" opacity={0.14} />
-          <text x={P.right - 6} y={y(LUG_RPM) + 14} textAnchor="end" className="fill-ink-subtle text-[10px]">
+          {/* Three zones: labouring (amber), redline (red) and, between them, the good zone (green). Order matters:
+              the gear Shorts' recorder hides the bands by position (rect/text 1 = labouring, 2 = redline, 3 = good). */}
+          <rect x={P.left} y={y(LUG_RPM)} width={P.right - P.left} height={y(0) - y(LUG_RPM)} className="fill-caution-500" opacity={0.14} />
+          <rect x={P.left} y={y(MAX_RPM)} width={P.right - P.left} height={y(REDLINE_RPM) - y(MAX_RPM)} className="fill-danger-500" opacity={0.16} />
+          <rect x={P.left} y={y(REDLINE_RPM)} width={P.right - P.left} height={y(LUG_RPM) - y(REDLINE_RPM)} className="fill-ok-500" opacity={0.2} />
+          <text x={P.right - 6} y={y(LUG_RPM) + 14} textAnchor="end" className="fill-caution-400 text-[10px]">
             Engine labours below {LUG_RPM.toLocaleString('en')} RPM
           </text>
-          <text x={P.left + 6} y={y(REDLINE_RPM) - 4} className="fill-ink-muted text-[10px]">
+          <text x={P.left + 6} y={y(REDLINE_RPM) - 4} className="fill-danger-400 text-[10px]">
             Redline
+          </text>
+          <text x={P.right - 6} y={y(REDLINE_RPM) + 14} textAnchor="end" className="fill-ok-400 text-[10px]">
+            Good zone
           </text>
 
           {/* Grid and axes */}

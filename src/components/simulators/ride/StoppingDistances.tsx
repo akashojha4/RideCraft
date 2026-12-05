@@ -116,7 +116,7 @@ export function StoppingDistances() {
         </table>
       </details>
       <p className="text-sm text-ink-muted">
-        Braking shifts the weight forward, so the front tyre can do far more than the rear. Both brakes together stop shortest. Doubling speed roughly quadruples the braking distance, and a wet road roughly doubles it. Locking a wheel is not a shortcut: a sliding front tyre can’t steer or hold the motorcycle up.
+        Braking shifts the weight forward, so the front tyre can do far more than the rear. Both brakes together stop shortest. Doubling speed roughly quadruples the braking distance, and wet conditions can substantially increase stopping distance — the actual increase depends on the road and the motorcycle. Locking a wheel is not a shortcut: a sliding front tyre can’t steer or hold the motorcycle up.
       </p>
     </section>
   )

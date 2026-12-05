@@ -567,6 +567,116 @@ export const basicsLessons: Lesson[] = [
     ],
   },
 
+  // 6b ──────────────────────────────────────────────────────────────────────────
+  {
+    id: 'why-gears-exist',
+    title: 'Why gears exist',
+    summary: 'Push and speed you can see: why a steep hill with a passenger needs first gear, and why you shift up for speed once you are moving.',
+    durationMinutes: 6,
+    objectives: [
+      'Explain why one gear cannot both pull away up a hill and cruise fast',
+      'Describe what a low gear does to torque and wheel turns',
+      'Compare push and road speed across the gears at the same engine speed',
+      'Say when to choose a low gear and when to shift up',
+    ],
+    blocks: [
+      {
+        type: 'concept',
+        heading: 'One engine, two very different jobs',
+        body: [
+          'A small motorcycle engine twists with only about 8–10 N·m, and it is only happy in a band of engine speeds. Yet the same engine has to do two very different jobs: heave the motorcycle away from a standstill, sometimes up a hill with a passenger, and later carry it along at 60 km/h or more.',
+          'No single gear can do both. Gears let the engine stay in its happy band while the rear wheel gets either a strong push or a high speed, whichever the moment needs.',
+        ],
+      },
+      {
+        type: 'concept',
+        heading: 'The hill test',
+        body: [
+          'Picture a steep road — a 12 % hill — with a friend on the back. Gravity pulls you both back down the slope, so just to keep climbing, the rear tyre has to push about 390 newtons against the road.',
+          'Try it below. In third gear the engine can’t make that much push at the tyre: the motorcycle slows, labours and stalls. Change to first, and the same engine at the same RPM pushes about twice as hard. Now it climbs.',
+        ],
+      },
+      { type: 'illustration', illustration: 'hill-push', caption: 'Start in third on the 12 % hill with a pillion, then try first. Take the pillion off, or pick a gentler slope, and see how the push needed changes.' },
+      {
+        type: 'concept',
+        heading: 'What first gear actually does',
+        body: [
+          'Inside the gearbox sit five pairs of gears, one pair for each gear. The engine turns the mainshaft; the countershaft takes the drive on to the rear wheel. Choosing a gear with the lever picks which pair carries the drive — press the lever down below to select first and see pair 1 light up.',
+        ],
+      },
+      { type: 'illustration', illustration: 'gearbox', caption: 'Five gear pairs between the mainshaft (from the engine) and the countershaft (to the rear wheel). Select first, then third, and see which pair drives.' },
+      {
+        type: 'concept',
+        heading: 'Turns for twist',
+        body: [
+          'Zoom in on first gear’s pair: a small 12-tooth gear driving a 36-tooth gear — three times bigger. For every 30 turns going in, the wheel side turns only 10, but with three times the twist. That twist is torque.',
+          'Third gear’s pair (20 teeth driving 28) is closer in size: the wheel side turns 21 times for the same 30, with less twist. Nothing is free — the gearbox trades turns for twist.',
+        ],
+      },
+      { type: 'illustration', illustration: 'gear-pair', caption: 'Play the 30 turns and compare the counters, then the size of the twist arrows.' },
+      {
+        type: 'concept',
+        heading: 'The other half: speed',
+        body: [
+          'Those fewer turns are the price. With the engine at the same 4,000 RPM, first gear pushes about 670 N at the tyre but the motorcycle is only doing about 15 km/h. Fifth pushes only about 215 N — about a third — but the motorcycle is doing about 47 km/h, three times faster.',
+          'Every gear sits somewhere on that trade. Low gears give push for pulling away and climbing; high gears give speed once you are moving, without the engine having to spin any faster.',
+        ],
+      },
+      { type: 'illustration', illustration: 'wheel-torque', caption: 'Orange: the push at the tyre. Cyan: the road speed — same engine, same 4,000 RPM. Click each gear and watch one fall as the other rises.' },
+      { type: 'illustration', illustration: 'gear-trade', caption: 'The same torque in; what comes out of each gear.' },
+      {
+        type: 'keyPoints',
+        heading: 'Remember',
+        points: [
+          'You don’t give up speed to get torque. A gear changes how many times the wheel turns for each turn of the engine — fewer turns, more twist.',
+          'Low gears pull: pulling away, climbing hills, carrying a passenger or luggage.',
+          'High gears go fast: once you are rolling you need less pull, so you shift up and the revs drop.',
+        ],
+      },
+      {
+        type: 'example',
+        body: [
+          'Riding two-up towards a steep ramp out of a car park, change down to first before the slope, not halfway up it. In a higher gear the engine runs out of push, labours and may stall just when you need it most.',
+        ],
+      },
+    ],
+    knowledgeCheck: [
+      {
+        id: 'q1',
+        prompt: 'A loaded motorcycle can’t climb a steep hill in third gear but can in first. Why?',
+        options: [
+          { id: 'a', label: 'First gear multiplies the engine’s torque more' },
+          { id: 'b', label: 'The engine makes more power in first gear' },
+          { id: 'c', label: 'First gear lets the clutch grip harder' },
+        ],
+        correctOptionId: 'a',
+        explanation: 'The engine is the same in every gear. First gear’s larger reduction turns its modest torque into a much stronger push at the tyre.',
+      },
+      {
+        id: 'q2',
+        prompt: 'In first gear a 12-tooth gear drives a 36-tooth gear. For 30 turns going in, how many turns come out?',
+        options: [
+          { id: 'a', label: '10' },
+          { id: 'b', label: '30' },
+          { id: 'c', label: '90' },
+        ],
+        correctOptionId: 'a',
+        explanation: 'The driven gear is three times bigger, so it turns a third as often — 10 turns — but with three times the torque.',
+      },
+      {
+        id: 'q3',
+        prompt: 'You’re cruising on a flat road. Why shift up instead of staying in first?',
+        options: [
+          { id: 'a', label: 'You need less pull now, so trade it for speed' },
+          { id: 'b', label: 'Higher gears have more torque at the wheel' },
+          { id: 'c', label: 'First gear can only be used on hills' },
+        ],
+        correctOptionId: 'a',
+        explanation: 'Once rolling, little push is needed. A higher gear turns the wheel faster for each engine turn, so the revs drop and you can keep gaining speed.',
+      },
+    ],
+  },
+
   // 7 ───────────────────────────────────────────────────────────────────────────
   {
     id: 'understanding-gears',
@@ -878,6 +988,8 @@ export const basicsLessons: Lesson[] = [
         ],
       },
       { type: 'illustration', illustration: 'front-brake', caption: 'Squeeze the lever: the pads first close a small gap, then pressure builds.' },
+      { type: 'illustration', illustration: 'drum-brake', caption: 'Many commuter motorcycles brake the rear wheel with a drum: press the pedal and the cam spreads the shoes against the inside of the drum.' },
+      { type: 'illustration', illustration: 'cbs-layout', caption: 'Combined braking (CBS): the rear pedal also applies part of the front brake. The exact layout varies between motorcycles.' },
       { type: 'cockpit', scenario: 'brakes-drill', caption: 'Watch the front brake, then the rear, then both together to a stop — and how the fork dives.' },
       { type: 'cta', to: '/simulators/cockpit?practice=brakes-drill&from=/learn/basics/understanding-brakes', title: 'Practise it in the cockpit', text: 'Try the front brake, the rear brake and both together, and watch the load transfer.' },
       {
@@ -889,6 +1001,7 @@ export const basicsLessons: Lesson[] = [
         ],
       },
       { type: 'illustration', illustration: 'weight-transfer', caption: 'Increase the deceleration and watch the load move onto the front tyre.' },
+      { type: 'illustration', illustration: 'wheel-lock', caption: 'Seen from above: what happens when a brake asks for more grip than the tyre has.' },
       {
         type: 'steps',
         heading: 'Progressive braking',

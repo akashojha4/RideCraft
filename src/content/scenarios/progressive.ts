@@ -1,5 +1,5 @@
 import { buildPath, timeline, type PathSample, type TimedSample } from '@/components/handling/path'
-import { G, GRIP } from '@/lib/mechanics/braking'
+import { G, GRIP, WET_PAINT_GRIP } from '@/lib/mechanics/braking'
 import { gripLean, lateralG, leanFor } from '@/lib/mechanics/cornering'
 import { MASS } from '@/lib/mechanics/powertrain'
 import { fmt, goodBraking, kmh, ms, REACTION, ride, riding, swerve } from '@/lib/scenarios/sim'
@@ -739,7 +739,7 @@ export const hillCarBehind: Scenario = {
 // ─── 24. Wet painted line ────────────────────────────────────────────────────
 const LINE_R = 38
 const LINE_APPROACH = 32
-const PAINT_MU = 0.28
+const PAINT_MU = WET_PAINT_GRIP
 export const wetPaintedLine: Scenario = {
   id: 'wet-painted-line',
   number: 24,

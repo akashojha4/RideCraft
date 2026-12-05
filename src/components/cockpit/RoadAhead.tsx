@@ -340,6 +340,8 @@ export function RoadAhead({
   curvature: given,
   lean = 0,
   idling = false,
+  surge = 0,
+  lug = 0,
   scene = {},
   className,
 }: {
@@ -350,6 +352,10 @@ export function RoadAhead({
   lean?: number
   /** The engine is running: a slight vibration while standing still. */
   idling?: boolean
+  /** A sudden change in acceleration, m/s² (rideFeel): the rider's head pitches with it — a lurch you can see. */
+  surge?: number
+  /** How hard the engine labours, 0–1 (rideFeel): the whole machine shudders. */
+  lug?: number
   scene?: RoadScene
   className?: string
 }) {
@@ -427,8 +433,17 @@ export function RoadAhead({
   const onBump = scene.bump && bumpGap != null && bumpGap <= 0 && -bumpGap <= scene.bump.length ? Math.sin((Math.PI * -bumpGap) / scene.bump.length) : 0
   // Idling at a standstill the whole machine trembles a little with the engine's beat.
   const idle = idling && !reduce
-  const shake = { x: idle ? Math.sin(t * 157) * 1.6 + Math.sin(t * 71) * 0.5 : 0, y: (idle ? Math.sin(t * 211) * 1.3 : 0) + (reduce ? 0 : onBump * 14) }
-  const bikeShake = idle ? { x: Math.sin(t * 163 + 1) * 1.1, y: Math.sin(t * 197) * 1.4 } : { x: 0, y: reduce ? 0 : onBump * 6 }
+  // A jolt through the drivetrain pitches the rider's head (pushed back: the view tips up and the road drops), and
+  // a labouring engine shudders the whole machine at a slow, heavy beat.
+  const pitch = reduce ? 0 : Math.max(-26, Math.min(26, surge * 5))
+  const shudder = reduce ? 0 : lug
+  const shake = {
+    x: (idle ? Math.sin(t * 157) * 1.6 + Math.sin(t * 71) * 0.5 : 0) + shudder * (Math.sin(t * 74) * 2.6 + Math.sin(t * 31) * 1.2),
+    y: (idle ? Math.sin(t * 211) * 1.3 : 0) + (reduce ? 0 : onBump * 14) + pitch + shudder * Math.sin(t * 89) * 3,
+  }
+  const bikeShake = idle
+    ? { x: Math.sin(t * 163 + 1) * 1.1, y: Math.sin(t * 197) * 1.4 }
+    : { x: shudder * Math.sin(t * 79 + 1) * 2, y: (reduce ? 0 : onBump * 6) + pitch * 0.35 + shudder * Math.sin(t * 97) * 2.4 }
   const roll = -(pose ? pose.lean : lean) * HEAD_ROLL
 
   return (

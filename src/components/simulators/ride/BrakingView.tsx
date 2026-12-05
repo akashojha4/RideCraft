@@ -81,6 +81,8 @@ export function BrakingView({
       <svg viewBox={VIEWBOX} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
         <LoadArrow x={FRONT_X} share={share} />
         <LoadArrow x={REAR_X} share={1 - share} />
+        {front.locked && <circle cx={FRONT_X} cy={352} r={86} fill="none" strokeWidth={8} className="stroke-danger-400" />}
+        {rear.locked && <circle cx={REAR_X} cy={352} r={86} fill="none" strokeWidth={8} className="stroke-danger-400" />}
         <ForceArrow x={FRONT_X} force={front.force} weight={weight} locked={front.locked} />
         <ForceArrow x={REAR_X} force={rear.force} weight={weight} locked={rear.locked} />
         {(

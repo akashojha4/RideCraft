@@ -13,11 +13,24 @@ export interface Sample {
   engineRpm: number
   wheelRpm: number
   kmh: number
+  /** Gear selected (0 = neutral); the wheel side means nothing in neutral. */
+  gear: number
+  /** Clutch state: lever fully in (no clamp), plates slipping, or locked together. Off = engine stopped. */
+  link: 'off' | 'neutral' | 'in' | 'slipping' | 'locked'
 }
 
 const PARTS = ['crank', 'basket', 'mainshaft', 'countershaft', 'wheel', 'frontWheel', 'rearWheel'] as const satisfies readonly PowertrainPart[]
 
-const sample = (s: PowertrainState, _i: PowertrainInputs, d: PowertrainDerived, t: number): Sample => ({ t, engineRpm: d.engineRpm, wheelRpm: d.wheelSideRpm, kmh: s.speed * 3.6 })
+const linkOf = (s: PowertrainState, i: PowertrainInputs, d: PowertrainDerived): Sample['link'] =>
+  !s.running ? 'off' : i.gear === 0 ? 'neutral' : d.clamp <= 0 ? 'in' : s.locked ? 'locked' : 'slipping'
+const sample = (s: PowertrainState, i: PowertrainInputs, d: PowertrainDerived, t: number): Sample => ({
+  t,
+  engineRpm: d.engineRpm,
+  wheelRpm: d.wheelSideRpm,
+  kmh: s.speed * 3.6,
+  gear: i.gear,
+  link: linkOf(s, i, d),
+})
 const publishWhen = (before: PowertrainState, after: PowertrainState) => before.running !== after.running || before.locked !== after.locked
 
 /** The powertrain model on the generic simulation runtime, plus restarting a stalled engine. */

@@ -34,6 +34,8 @@ import { FINAL_RATIO, PRIMARY_RATIO, TYRE_CIRCUMFERENCE, gearRatio } from './gea
 
 export const IDLE_RPM = 1400
 export const STALL_RPM = 600
+/** How long no gear drives during a shift made without the clutch, s. */
+export const SHIFT_FREE = 0.08
 export const LIMITER_RPM = 9500
 /** Sliding capacity of the fully clamped clutch, N·m at the crankshaft (≈ 18). */
 export const CLUTCH_CAPACITY = torqueCapacity(1, true) / PRIMARY_RATIO
@@ -131,6 +133,13 @@ export interface PowertrainState {
   /** Acceleration the suspension has pitched to (lags the real one); sets the load on each tyre, m/s². */
   loadAccel: number
   brakes: { front: WheelBrake; rear: WheelBrake }
+  /** Gear the last step ran in: a change of gear unlocks the clutch, so the engine has to be brought to the new ratio. */
+  gear?: number
+  /**
+   * Seconds left of a shift made with the clutch engaged (a clutchless shift): while the dog rings move
+   * across, no gear drives, so the engine turns freely for a moment before the new gear picks up.
+   */
+  shiftFree?: number
 }
 
 const freeWheel: WheelBrake = { force: 0, grip: 0, locked: false, abs: false }
@@ -167,8 +176,8 @@ function engineTorqueAt(state: PowertrainState, throttle: number) {
   return demand * fullThrottleTorque(rpm) - frictionTorque(rpm) - pumpingTorque(rpm, demand)
 }
 
-/** Road resistance excluding brakes, N (positive opposes forward motion). */
-function resistance(speed: number, grade: number, mass: number) {
+/** Road resistance excluding brakes, N (positive opposes forward motion). Exported for lesson diagrams. */
+export function resistance(speed: number, grade: number, mass: number) {
   const gradeForce = mass * G * Math.sin(Math.atan(grade))
   const rolling = Math.abs(speed) > 0.01 ? ROLLING * mass * G * Math.sign(speed) : 0
   const air = 0.5 * AIR_DENSITY * DRAG_AREA * speed * Math.abs(speed)
@@ -191,8 +200,11 @@ function substep(s: PowertrainState, input: PowertrainInputs, dt: number): Power
   const front = wheelBrake(request.front, share * weight, grip, s.brakes.front.locked, abs, rolling)
   const rear = wheelBrake(request.rear, (1 - share) * weight, grip, s.brakes.rear.locked, abs, rolling)
   const brakeForce = front.force + rear.force
+  // A shift with the clutch still engaged leaves no gear driving for a moment while the dogs move across.
+  const shifted = s.gear !== undefined && s.gear !== input.gear
+  const shiftFree = shifted && input.gear > 0 && clampingForce(input.clutch, input.actuation) > 0 ? SHIFT_FREE : Math.max(0, (s.shiftFree ?? 0) - dt)
   // A locked rear wheel doesn't turn, so it no longer drives (or is driven by) the gearbox.
-  const connected = input.gear > 0
+  const connected = input.gear > 0 && shiftFree <= 0
   // A locked rear wheel doesn't turn, so it holds the gearbox (and the wheel side of the clutch) still.
   const held = rear.locked
   const capacity = connected ? clutchCapacity(input.clutch, input.actuation) : 0
@@ -203,7 +215,7 @@ function substep(s: PowertrainState, input: PowertrainInputs, dt: number): Power
 
   let engine = s.engine
   let speed = s.speed
-  let locked = s.locked && staticCapacity > 0 && !held
+  let locked = s.locked && staticCapacity > 0 && !held && !shifted && connected
   let tClutch = 0
 
   /** Vehicle acceleration from a drive force at the wheel, handling brakes and standing still. */
@@ -243,7 +255,7 @@ function substep(s: PowertrainState, input: PowertrainInputs, dt: number): Power
     // Stop cleanly instead of oscillating through zero under braking.
     if (!hold && Math.sign(speed) !== Math.sign(s.speed) && s.speed !== 0 && brakeForce > 0) speed = 0
     const newSlip = engine - wheelSide(speed)
-    if (input.gear > 0 && capacity > 0 && !held && (Math.sign(newSlip) !== Math.sign(slip) || Math.abs(newSlip) < LOCK_SLIP) && Math.abs(lockedSolution().required) <= staticCapacity) {
+    if (connected && capacity > 0 && !held && (Math.sign(newSlip) !== Math.sign(slip) || Math.abs(newSlip) < LOCK_SLIP) && Math.abs(lockedSolution().required) <= staticCapacity) {
       locked = true
       engine = drivelineSpeed(speed, input.gear)
     }
@@ -279,6 +291,8 @@ function substep(s: PowertrainState, input: PowertrainInputs, dt: number): Power
     stallCause,
     loadAccel: s.loadAccel + ((speed - s.speed) / dt - s.loadAccel) * Math.min(1, dt / LOAD_TAU),
     brakes: { front, rear },
+    gear: input.gear,
+    shiftFree,
   }
 }
 

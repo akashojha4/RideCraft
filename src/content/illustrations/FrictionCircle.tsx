@@ -10,6 +10,11 @@ import { lateralG } from '@/lib/mechanics/cornering'
  * the total — braking or driving force combined with cornering force — can't exceed
  * μ × the load on it: √(ax² + ay²) ≤ μ·g. Cornering at a lean uses ay = g·tan(lean); whatever
  * is left of the circle is all that remains for braking or accelerating.
+ *
+ * Simplified, illustrative model: a² + b² ≤ (μg)², everything in g (a = braking demand,
+ * b = cornering demand, μg = the grip limit). "Maximum braking capacity remaining" is the most
+ * braking the tyre can give IN TOTAL while it is also cornering, √(μ² − b²) — it is not extra
+ * braking on top of whatever is requested. Real tyres, loads and motorcycles differ.
  */
 
 const SURFACES = [
@@ -34,6 +39,9 @@ export default function FrictionCircle() {
   const sliding = share > 1
   const spare = Math.sqrt(Math.max(0, mu * mu - ay * ay))
   const dot = { x: C.x + ay * SCALE, y: C.y + ax * SCALE }
+  /** The most braking possible at this lean: where the cornering line meets the circle. */
+  const cap = { x: C.x + Math.min(ay, mu) * SCALE, y: C.y + spare * SCALE }
+  const excess = Math.max(0, ax - spare)
 
   return (
     <DiagramFrame
@@ -63,14 +71,25 @@ export default function FrictionCircle() {
             <line x1={C.x} y1={C.y} x2={dot.x} y2={C.y} strokeWidth={3} className="stroke-coolant-400" />
             <line x1={dot.x} y1={C.y} x2={dot.x} y2={dot.y} strokeWidth={3} className="stroke-ignition-400" />
             <line x1={C.x} y1={C.y} x2={dot.x} y2={dot.y} strokeWidth={2} strokeDasharray="4 3" className="stroke-ink" />
+            {/* Over the limit: the part of the request the tyre can't deliver */}
+            {sliding && ay < mu && <line x1={cap.x} y1={cap.y} x2={dot.x} y2={Math.min(290, dot.y)} strokeWidth={4} className="stroke-danger-400" />}
+            {/* Maximum braking at this lean, on the circle */}
+            {ay < mu && (
+              <g>
+                <circle cx={cap.x} cy={cap.y} r={6} strokeWidth={2.5} className="fill-bg stroke-ok-400" />
+                <text x={cap.x - 10} y={cap.y + 4} textAnchor="end" className="fill-ok-400 text-[10px]">max braking at this lean</text>
+              </g>
+            )}
             <circle cx={Math.min(310, dot.x)} cy={Math.min(290, dot.y)} r={7} strokeWidth={2.5} className={sliding ? 'fill-danger-400 stroke-bg' : 'fill-ink stroke-bg'} />
+            {sliding && <text x={Math.min(310, dot.x) - 10} y={Math.min(290, dot.y) + 4} textAnchor="end" className="fill-danger-400 text-[10px]">requested: over the limit</text>}
+            <text x={6} y={294} className="fill-ink-subtle text-[9px]">Illustrative model: braking² + cornering² ≤ (μg)²</text>
           </svg>
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-1">
-            <Readout label="Cornering" value={`${ay.toFixed(2)} g`} tone="coolant" />
-            <Readout label="Braking" value={`${ax.toFixed(2)} g`} />
-            <Readout label="Total asked of the tyres" value={`${used.toFixed(2)} g`} />
-            <Readout label="Grip used" value={`${Math.round(share * 100)} %`} tone={sliding ? 'danger' : share > 0.8 ? 'caution' : 'ok'} />
-            <Readout label="Braking still available" value={`${spare.toFixed(2)} g`} />
+          <dl className="grid grid-cols-1 gap-3">
+            <Readout label="Current cornering demand" value={`${ay.toFixed(2)} g`} tone="coolant" />
+            <Readout label="Requested braking demand" value={`${ax.toFixed(2)} g`} />
+            <Readout label="Combined grip demand" value={`${used.toFixed(2)} g · ${Math.round(share * 100)} % of limit`} tone={sliding ? 'danger' : share > 0.8 ? 'caution' : 'ok'} />
+            <Readout label="Available grip limit" value={`${mu.toFixed(2)} g`} />
+            <Readout label="Maximum braking capacity remaining" value={`${spare.toFixed(2)} g in total`} tone="ok" />
           </dl>
         </div>
       }
@@ -85,14 +104,14 @@ export default function FrictionCircle() {
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <Slider label="Lean angle" value={lean} onChange={setLean} min={0} max={45} valueText={`${lean}°`} tone="coolant" />
-            <Slider label="Braking" value={brake} onChange={setBrake} min={0} max={100} valueText={`${(brake / 100).toFixed(2)} g`} />
+            <Slider label="Requested braking" value={brake} onChange={setBrake} min={0} max={100} valueText={`${(brake / 100).toFixed(2)} g`} />
           </div>
         </>
       }
       status={
         sliding
-          ? `Outside the circle: the tyres are asked for ${used.toFixed(2)} g but this surface can only give ${mu} g. They slide. Leaned over, there is only ${spare.toFixed(2)} g left for braking — brake before the corner, or stand the motorcycle up before braking hard.`
-          : `Inside the circle: ${Math.round(share * 100)} % of the grip is in use. Cornering at ${lean}° takes ${ay.toFixed(2)} g on its own, leaving ${spare.toFixed(2)} g for braking. ${surface !== 'dry' ? 'On this surface the circle is much smaller — the same lean leaves far less margin.' : 'The more you lean, the less you can brake, and the other way round.'}`
+          ? `Over the limit: cornering at ${lean}° already uses ${ay.toFixed(2)} g of grip, so the most braking the tyre can give at this lean is ${spare.toFixed(2)} g in total. The ${ax.toFixed(2)} g requested is ${excess.toFixed(2)} g more than that: combined, the tyres are asked for ${used.toFixed(2)} g against a ${mu.toFixed(2)} g limit, and they may lose traction. You can't brake at ${ax.toFixed(2)} g and still have ${spare.toFixed(2)} g left over — ${spare.toFixed(2)} g is the whole budget for braking at this lean. Brake before the corner, while upright. (Illustrative model; real tyres and motorcycles differ.)`
+          : `Within the limit: cornering at ${lean}° uses ${ay.toFixed(2)} g of grip, and the ${ax.toFixed(2)} g of braking brings the combined demand to ${used.toFixed(2)} g — ${Math.round(share * 100)} % of the ${mu.toFixed(2)} g limit. At this lean the most braking possible in total is ${spare.toFixed(2)} g. ${surface !== 'dry' ? 'On this surface the circle is much smaller — the same lean leaves far less margin.' : 'The more you lean, the less you can brake, and the other way round.'} (Illustrative model; real tyres and motorcycles differ.)`
       }
     />
   )

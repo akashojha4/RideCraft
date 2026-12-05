@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn'
 import { REDLINE_RPM } from '@/lib/mechanics/gearbox'
 import { simulationSpeeds } from '@/lib/motion'
 import { leanForCurvature } from '@/lib/simulation/cockpitWorld'
+import { rideFeel } from '@/lib/simulation/rideFeel'
 
 /*
  * The cockpit riding the scenario by itself: the same simulation and scenario as the cockpit
@@ -52,7 +53,7 @@ export function WatchItDone({ scenario, run, compact = false }: { scenario: Cock
           gear: i.gear,
           frictionZone: FRICTION_ZONE,
         }}
-        road={{ motion: road, idling: s.running && Math.abs(s.speed) < 0.3, scene: roadSceneFor(i, worldSpec, signal), curvature: worldSpec?.curvature, lean: leanForCurvature(s.speed, worldSpec?.curvature ?? 0) }}
+        road={{ motion: road, idling: s.running && Math.abs(s.speed) < 0.3, ...rideFeel(s, i, d), scene: roadSceneFor(i, worldSpec, signal), curvature: worldSpec?.curvature, lean: leanForCurvature(s.speed, worldSpec?.curvature ?? 0) }}
         highlight={hl.zones}
         nudge={playing ? player.nudge : undefined}
       />

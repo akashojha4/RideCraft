@@ -62,10 +62,19 @@ export default function WeightTransfer() {
             <Arrow x={REAR_X} share={rear} label={`${Math.round(rear * 100)} %`} />
             <circle cx={CG.x} cy={CG.y} r={12} className="fill-bg stroke-ink" strokeWidth={3} />
             <path d={`M${CG.x},${CG.y - 12} A12,12 0 0 1 ${CG.x + 12},${CG.y} L${CG.x},${CG.y} Z M${CG.x},${CG.y + 12} A12,12 0 0 1 ${CG.x - 12},${CG.y} L${CG.x},${CG.y} Z`} className="fill-ink" />
+            <text x={70} y={84} className="fill-ink-muted font-mono text-[18px]">← direction of travel</text>
+            {g > 0 && (
+              <g className="stroke-danger-400">
+                <line x1={250} y1={110} x2={250 + 50 + g * 150} y2={110} strokeWidth={7} strokeLinecap="round" />
+                <path d={`M${250 + 34 + g * 150},${98} L${250 + 50 + g * 150},${110} L${250 + 34 + g * 150},${122}`} fill="none" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
+                <text x={250 + 64 + g * 150} y={117} className="tabular fill-danger-400 stroke-none font-mono text-[20px]">{`deceleration ${g.toFixed(2)} g`}</text>
+              </g>
+            )}
             {g > 0 && (
               <g>
                 <line x1={CG.x - 16} y1={CG.y} x2={CG.x - 16 - g * 160} y2={CG.y} strokeWidth={5} className="stroke-ink-muted" />
                 <path d={`M${CG.x - 4 - g * 160},${CG.y - 10} L${CG.x - 16 - g * 160},${CG.y} L${CG.x - 4 - g * 160},${CG.y + 10}`} fill="none" strokeWidth={5} className="stroke-ink-muted" />
+                <text x={CG.x - 16 - g * 80} y={CG.y + 32} textAnchor="middle" className="fill-ink-muted font-mono text-[18px]">inertia</text>
               </g>
             )}
           </svg>

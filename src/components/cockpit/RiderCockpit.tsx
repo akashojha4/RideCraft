@@ -91,6 +91,9 @@ export interface CockpitRoad {
   curvature?: number
   lean?: number
   idling?: boolean
+  /** What the rider feels (rideFeel): a jolt through the drivetrain, and a labouring engine's shudder. */
+  surge?: number
+  lug?: number
   scene?: RoadScene
 }
 
@@ -227,7 +230,7 @@ export function RiderCockpit({
           </div>
         )}
         <div data-zone="road" className="relative aspect-[16/10] @2xl:absolute @2xl:inset-0 @2xl:aspect-auto">
-          <RoadAhead motion={road?.motion} curvature={road?.curvature} lean={road?.lean} idling={road?.idling} scene={road?.scene} />
+          <RoadAhead motion={road?.motion} curvature={road?.curvature} lean={road?.lean} idling={road?.idling} surge={road?.surge} lug={road?.lug} scene={road?.scene} />
           {nudge && (
             <p
               data-nudge

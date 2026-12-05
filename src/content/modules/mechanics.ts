@@ -471,6 +471,7 @@ export const mechanicsLessons: Lesson[] = [
           'ABS watches each wheel’s speed sensor. If a wheel slows far faster than the motorcycle could, it is about to lock: the ABS modulator briefly releases brake pressure, lets the wheel spin back up, then reapplies it — up to 15 times a second. The tyre stays near its peak grip and keeps rolling.',
         ],
       },
+      { type: 'illustration', illustration: 'abs-layout', caption: 'Where the ABS parts sit, and which brakes they control: single-channel, dual-channel and cornering ABS.' },
       { type: 'illustration', illustration: 'abs-cycle', caption: 'Brake hard from 50 km/h with and without ABS, on a dry or wet road. Watch the wheel speed and the brake pressure.' },
       {
         type: 'keyPoints',

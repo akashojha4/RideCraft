@@ -32,6 +32,10 @@ export const illustrations = {
   'rpm-gauge': framed(() => import('./RpmGauge')),
   'torque-lever': framed(() => import('./TorqueLever')),
   'wheel-torque': framed(() => import('./WheelTorque')),
+  // Why gears exist (gear Shorts series)
+  'hill-push': framed(() => import('./HillPush')),
+  'gear-pair': framed(() => import('./GearPair')),
+  'gear-trade': framed(() => import('./GearTrade')),
   'gear-speed-chart': framed(() => import('./GearSpeedChart')),
   'weight-transfer': framed(() => import('./WeightTransfer')),
   'power-flow': framed(() => import('./PowerFlow')),
@@ -77,6 +81,12 @@ export const illustrations = {
   suspension: framed(() => import('@/components/anatomy/diagrams/SuspensionDiagram')),
   'tyre-slip': framed(() => import('./TyreSlip')),
   'engine-braking': framed(() => import('./EngineBrakingChart')),
+  // Braking chapter (video 05)
+  'drum-brake': framed(() => import('@/components/anatomy/diagrams/DrumBrakeDiagram')),
+  'abs-layout': framed(() => import('./AbsLayout')),
+  'wheel-lock': framed(() => import('./WheelLock')),
+  'cbs-layout': framed(() => import('./CbsLayout')),
+  'surface-grip': framed(() => import('./SurfaceGrip')),
 } satisfies Record<string, IllustrationEntry>
 
 export type IllustrationId = keyof typeof illustrations

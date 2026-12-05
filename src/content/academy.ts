@@ -35,6 +35,7 @@ export const academyPhases: readonly AcademyPhase[] = [
       { moduleId: 'basics', lessonId: 'engine-basics' },
       { moduleId: 'basics', lessonId: 'understanding-rpm' },
       { moduleId: 'basics', lessonId: 'understanding-torque' },
+      { moduleId: 'basics', lessonId: 'why-gears-exist' },
       { moduleId: 'basics', lessonId: 'understanding-gears' },
       { moduleId: 'basics', lessonId: 'understanding-clutch' },
       { moduleId: 'basics', lessonId: 'understanding-throttle' },

@@ -25,6 +25,10 @@ export const WHEELBASE = 1.3
 export const CG_HEIGHT = 0.6
 export const STATIC_FRONT = 0.45
 export const GRIP = { dry: 0.9, wet: 0.5 } as const
+/** A wet painted road marking (used by the cockpit's wet-painted-line scenario). */
+export const WET_PAINT_GRIP = 0.28
+/** A wet metal cover: the tyre-grip lesson's "as low as 0.2" for wet paint, metal and diesel. */
+export const WET_METAL_GRIP = 0.2
 /** Grip of a locked, sliding tyre as a fraction of its peak grip. */
 export const SLIDING = 0.7
 /** Brake force at full lever / pedal, as a multiple of the total weight. */

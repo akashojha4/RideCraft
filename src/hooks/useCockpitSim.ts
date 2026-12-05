@@ -53,11 +53,25 @@ export function useCockpitSim(initial: CockpitSetup = { gear: 0, running: false 
   const { state, inputs, load, replaceState, onStep, clock } = sim
   const { play, pause } = clock
   const [notice, setNotice] = useState<string | null>(null)
+  // Advanced setting: shifts without the clutch, as a real constant-mesh gearbox allows when the dogs are unloaded.
+  const [clutchless, setClutchlessState] = useState(false)
+  const clutchlessOn = useRef(false)
+  const setClutchless = useCallback((on: boolean) => {
+    clutchlessOn.current = on
+    setClutchlessState(on)
+  }, [])
 
   const controls = useCockpitControls({
     initialGear: initial.gear,
     initialAxes: { throttle: initial.throttle ?? 0, rear: initial.rear ?? 0, clutch: initial.clutch ?? 0 },
-    canShift: () => (state.current.running && clampingForce(inputs.current.clutch) > 0 ? 'Pull the clutch in fully to change gear.' : null),
+    canShift: (action) => {
+      if (!state.current.running || clampingForce(inputs.current.clutch) === 0) return null
+      if (!clutchlessOn.current) return 'Pull the clutch in fully to change gear.'
+      // Without the clutch the dog rings only slide apart when they aren't carrying torque: throttle rolled off.
+      if (action === 'half') return 'Finding neutral needs the clutch.'
+      if (inputs.current.throttle > 0.1) return 'The gear is under load, so it won’t come out. Roll the throttle off first (or use the clutch).'
+      return null
+    },
   })
   const { axes, gear, steer } = controls
   // The guided step the learner is on, for a world that waits for them (set by the page or the demonstration).
@@ -224,7 +238,7 @@ export function useCockpitSim(initial: CockpitSetup = { gear: 0, running: false 
     [controls, load, gap, pose, traffic, heading, distance, clock.time],
   )
 
-  return { sim, controls, road, notice, start, stop, reset, restore, setStage, setDriven, lastDownshift, signal, getWorld, worldSpec: spec, crossing }
+  return { sim, controls, road, notice, start, stop, reset, restore, setStage, setDriven, lastDownshift, signal, getWorld, worldSpec: spec, crossing, clutchless, setClutchless }
 }
 
 export type CockpitSim = ReturnType<typeof useCockpitSim>

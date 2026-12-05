@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { cn } from '@/lib/cn'
+import DrumBrakeDiagram from './DrumBrakeDiagram'
 import { Meter, Readout } from '@/components/simulation/Readouts'
 import { Slider } from '@/components/ui/Slider'
 import { DiagramFrame, DiagramLabel } from '../DiagramFrame'
@@ -131,6 +133,25 @@ export function FrontBrakeDiagram() {
   return <BrakeDiagram variant="front" />
 }
 
+/** The rear brake is a disc on some motorcycles and a drum on many commuters: show either. */
 export function RearBrakeDiagram() {
-  return <BrakeDiagram variant="rear" />
+  const [kind, setKind] = useState<'disc' | 'drum'>('disc')
+  return (
+    <div className="space-y-3">
+      <div role="group" aria-label="Rear brake type" className="flex flex-wrap gap-1.5">
+        {(['disc', 'drum'] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={kind === k}
+            onClick={() => setKind(k)}
+            className={cn('h-8 rounded-lg border px-3 text-sm transition-colors', kind === k ? 'border-coolant-500/50 bg-coolant-950 text-coolant-200' : 'border-line text-ink-muted hover:text-ink')}
+          >
+            {k === 'disc' ? 'Disc brake' : 'Drum brake'}
+          </button>
+        ))}
+      </div>
+      {kind === 'disc' ? <BrakeDiagram variant="rear" /> : <DrumBrakeDiagram />}
+    </div>
+  )
 }

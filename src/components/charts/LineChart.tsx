@@ -47,6 +47,7 @@ export function LineChart({
   y,
   marker,
   bands,
+  pins,
   height = 200,
   label,
   valueFormat = (v) => v.toFixed(1),
@@ -60,6 +61,8 @@ export function LineChart({
   marker?: { x: number; label?: string }
   /** Shaded x ranges, e.g. where a valve is open. */
   bands?: { from: number; to: number; label?: string; tone?: SeriesTone }[]
+  /** Numbered call-outs at data points (e.g. the steps of one cycle). */
+  pins?: { x: number; y: number; label: string; tone?: SeriesTone }[]
   height?: number
   label: string
   valueFormat?: (v: number) => string
@@ -182,6 +185,14 @@ export function LineChart({
             })()}
           </g>
         )}
+        {pins?.map((p, i) => (
+          <g key={`pin${i}`}>
+            <circle cx={sx(p.x)} cy={sy(p.y)} r={8} strokeWidth={2} className={cn('fill-bg', STROKE[p.tone ?? 'ignition'])} />
+            <text x={sx(p.x)} y={sy(p.y) + 3.5} textAnchor="middle" className="fill-ink font-mono text-[10px] font-semibold">
+              {p.label}
+            </text>
+          </g>
+        ))}
       </svg>
       {legend && (
         <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">

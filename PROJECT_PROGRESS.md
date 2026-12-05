@@ -1927,3 +1927,156 @@ A walk-through of the live site as a beginner found 19 problems; all fixed (plan
     - off on localhost.
   - `gatest` 21/21, check:dist 0 problems, prodrender 144/144, fixtest 35/35.
 - **After deploy (user):** add event-scoped custom dimensions `lesson_id`, `lesson_title`, `lesson_category` and custom metrics or dimensions for `quiz_score`, `quiz_total`, `quiz_attempts`.
+
+## Live gear graph in the cockpit (2026-11-19, not deployed)
+
+- **`components/cockpit/GearSpeedPlot.tsx`:** a live engine-RPM-against-road-speed plot under the cockpit (all four layouts). It uses the same five gear lines as `GearSpeedChart`, built from `rpmAtSpeed`.
+  - The selected gear's line is highlighted.
+  - A dot marks where the bike is now (green usable, amber labouring, red over the redline), with a fading 5 s trail taken from the sim's existing history.
+  - Readouts show speed, RPM, gear and clutch (In / Slipping / Out / Neutral). A sentence explains the state: clutch out rides the line; clutch in drops off as the revs fall towards idle; slipping pulls towards the new line.
+- **Wiring:** `RiderCockpitPage` passes `d.kmh`, `d.engineRpm`, `inputs.gear`, `d.clamp`, `s.locked`, `d.slipping` and `sim.snapshot.history`. No sim changes.
+- **Checks:**
+  - tsc, oxlint, unit 303/303 and build all pass.
+  - Browser drive of a gears-drill 1→2 change: dot on the 1st line → clutch in, drops to ~3,300 → 2nd selected, line highlight moves → slipping → locked on the 2nd line.
+  - No page errors; 1440 and 390 px layouts have no sideways scroll.
+
+## Engine vs wheel-side panel in the cockpit + better strip chart (2026-11-19, not deployed)
+
+- **`components/cockpit/ClutchLinkPanel.tsx`:** under the gear graph (all layouts). It shows engine against wheel-side RPM through the clutch:
+  - the 8 s strip chart and the two-needle rev counter (`DualTach`);
+  - Engine, Wheel side and Gap readouts;
+  - the state (Clutch in / Slipping / Locked / Neutral / Engine off) with one plain sentence.
+- **`StripChart` upgrade** (also used by the Clutch and Gear simulators):
+  - optional `window` (default 12 s);
+  - the slip gap shaded amber between the lines, and a "Locked" mark where they join;
+  - the wheel-side line is dashed and hidden in neutral or with the engine off;
+  - a clutch lane under the plot (in / slipping / locked / neutral);
+  - the hover shows the clutch state and gear.
+- **`usePowertrainSim` samples** now also record `gear` and `link` (clutch state). Record-only; the physics is unchanged.
+- **Checks:**
+  - tsc, oxlint, unit 303/303 and build all pass.
+  - Cockpit 1→2 drive: Locked 7,610 = 7,610 → Clutch in, engine 3,570 vs wheel 6,410 → 2nd selected, wheel side steps down → Slipping, gap 730 → Locked 3,360 = 3,360 with one Locked mark.
+  - The Clutch and Gear simulator pages render the new chart. No page errors; 390 px has no sideways scroll.
+
+## Cockpit realism: jolt, labouring, clutchless shifts (2026-11-19, not deployed)
+
+For the gear Shorts series: the cockpit now shows what a real bike does.
+
+- **`lib/simulation/rideFeel.ts`:**
+  - **surge:** the real acceleration minus the suspension's lagged value. It is a sudden change in drive; smooth changes stay near zero.
+  - **lug:** in gear, clutch locked, below 2,500 RPM and under load (throttle, or a climb). Low revs alone don't count.
+- **`RoadAhead`** takes `surge` and `lug`:
+  - the view pitches with a jolt (±26 px);
+  - a labouring engine shudders the view and the bike;
+  - both respect reduced motion.
+- **Wiring:** `RiderCockpit` (`CockpitRoad.surge/lug`), `RiderCockpitPage` and `WatchItDone` pass `rideFeel(...)`.
+- **Explanation panel:** a new caution state, "Engine labouring".
+- **`powertrain.ts`:**
+  - a gear change unlocks the clutch, so the engine is brought to the new ratio through slip. Road speed no longer jumps.
+  - a shift with the clutch engaged leaves no gear driving for `SHIFT_FREE` = 80 ms while the dogs move across.
+  - state gains `gear` and `shiftFree`.
+- **Settings:** "Advanced: allow gear changes without the clutch" (`useCockpitSim.clutchless`), off by default. With it on:
+  - a shift is refused while the throttle is open ("The gear is under load…");
+  - finding neutral still needs the clutch;
+  - a well-timed upshift goes in with a small jolt; a downshift at mismatched revs jolts hard.
+  - Default behaviour, lessons and video 04 are unchanged.
+- **Checks:**
+  - tsc, oxlint, unit 310/310 (7 new in `rideFeel.test.ts`), build all pass.
+  - Browser check `tests/e2e/realism-check.mjs`:
+    - snapped clutch: road moves 18.9 px (1.3 px at idle);
+    - labouring in 3rd: "Engine labouring" with about 3 px of shudder;
+    - clutchless off → refused; on with throttle open → refused with the load message; on with throttle off → 1→2, no page errors.
+
+## New lesson: "Why gears exist" (2026-11-22, not deployed)
+
+For Gear Short 1 v2 (torque you can see), at the user's request ("have a lesson why gear exist on website").
+
+- **Lesson:** `basics/why-gears-exist`.
+  - Placed after "Understanding torque" in the module and the academy path.
+  - Has an SEO title, 3 knowledge-check questions, and a balanced quiz.
+  - Catalog count: Basics goes from 11 to 12. Sitemap regenerated (`npm run sitemap`).
+- **`HillPush` illustration (`hill-push`):**
+  - The site's commuter, with rider and an optional pillion, on a slope (flat / 5 % / 12 %), in gears 1–5.
+  - A tug-of-war at the rear tyre: push uphill against gravity plus rolling resistance.
+  - A push meter with a "needed" line. The road scrolls when the bike climbs and shudders when it can't.
+  - Numbers come live from `powertrain.ts`: `resistance` is now exported, and `fullThrottleTorque`, `frictionTorque`, `overallRatioFor` and `EFFICIENCY` are used at 4,000 RPM.
+  - On 12 % with a pillion, 388 N is needed. 3rd gives 312 N (76 N short); 1st gives 669 N (281 N spare); 2nd only just climbs (+32 N).
+- **`GearPair` illustration (`gear-pair`):**
+  - Real first (12→36) and third (20→28) pairs at the same module, sharing shafts (both pairs total 48 teeth).
+  - They turn at the true ratio. Play runs to exactly 30 engine-side turns (30→10, 30→21.4).
+  - Twist arrows are scaled to torque: 25 N·m in; 75 or 35 N·m out, ignoring losses.
+- **`GearTrade` illustration (`gear-trade`):** the comparison card, 75 N·m and 10 turns against 35 N·m and 21 turns, with numbers that count up.
+- **Shared numbers:** `gearTrade.data.ts`.
+- **Checks:** tsc, oxlint (no new warnings), unit 310/310, build (147 prerendered pages, the lesson included). The browser check passes for 3rd/1st/2nd/4th/5th results and for play-to-30. No page errors; no sideways scroll at 390 px.
+- **Update (same day), push and speed:** at the user's request, the lesson now covers speed as well as torque. A new section, "The other half: speed", adds the `wheel-torque` chart.
+  - **Rebuilt chart:** each gear shows a push bar (orange, left scale) and a road-speed bar (cyan, right scale), both at 4,000 RPM. Push goes 670/420/313/252/214 N while speed goes 15/24/32/40/47 km/h.
+  - **Single source of numbers:** the chart now uses the simulator physics via `gearTrade.data.ts`, replacing the old fixed 9 N·m assumption (which gave 816 N in 1st at 7,500 RPM). `HillPush` uses the same helpers, so every number agrees.
+  - **Also affected:** the chart is shared with "Understanding torque" and the Mechanics "gear ratios" lesson; both captions still fit.
+- **Update (same day), the gearbox in the lesson:** the "Understanding gears" gearbox diagram (`gearbox`, five pairs between the mainshaft and countershaft) now sits above the gear-pair close-up. Its new lead-in reads "five pairs, one per gear; the lever picks which pair drives", followed by a "Turns for twist" section. `GearPair` plays at 3 turns/s (30 turns in 10 s) to fit Short 1. Short 1 v4 uses this gearbox as the bridge from the hill test to the close-up.
+- **Update (same day), a real hill start:** at the user's request, `HillPush` no longer scrolls the road past a parked bike.
+  - **Pull away:** the bike waits at the foot of the hill until "Pull away". Then it either accelerates up the slope and off the left of the picture (a = spare push ÷ mass, drawn at 175 px/m; first gear with a pillion is gone in about 2.5 s), or shudders and stalls in place.
+  - **Reset:** "Try again" puts it back, and so does any change of gear, hill or pillion.
+  - **Reduced motion:** goes straight to the end state.
+  - **Checks:** browser check for 3rd → stalled, and 1st → moving 21/83/188/374 px at 0.5 s steps, then off-screen.
+- **Update (same day), gear graph zones:** the lesson gear chart (`GearSpeedChart`) and the cockpit's live graph (`GearSpeedPlot`) now show three zones.
+  - **Zones:** amber "labours below 2,500" (the lesson chart was grey before), red redline from 9,000, and a new green "Good zone" in between.
+  - **Recorder:** the Shorts recorder hides the bands by position (rect/text 1 labouring, 2 redline, 3 good), so keep that order.
+
+## Braking-chapter illustrations (2026-12-05, not deployed)
+
+Built for video 05 ("How to brake") at the user's request: every animation the video needs must exist on the website first. The script (`docs/youtube/05-how-to-brake.md`) will be revised to use these once approved.
+
+- **Drum brake (`drum-brake`, `DrumBrakeDiagram.tsx`)**
+  - Pedal → rod → cam lever → cam → two shoes on a pivot pin → drum.
+  - The return spring holds the shoes clear. The first 20 % of travel takes up the clearance; after that the lining pressure rises and the inside of the drum glows.
+  - The drum spins (illustrative) and slows as the shoes press. No spin with reduced motion.
+  - Where it appears:
+    - the "Understanding the brakes" lesson, after the front-brake diagram;
+    - the anatomy page's rear brake, which now has a **Disc brake / Drum brake** switch.
+- **ABS layout (`abs-layout`, `AbsLayout.tsx`)**
+  - Drawn on the site's side-view bike: toothed rings and wheel sensors, the ABS unit, and lever/pedal lines through it.
+  - **Single-channel:** front only; the rear line bypasses the unit and the rear can lock.
+  - **Dual-channel:** both wheels.
+  - **Cornering ABS:** adds a lean sensor (IMU).
+  - Animation: a full-force stop from 50 km/h, dry. Wheel speeds and pressure come from the existing `brakeStop` slip model in tyre.ts (ABS on for a modulated wheel, off for a direct one; each wheel run separately, as noted in the code).
+  - Placed in the mechanics ABS lesson, before the ABS chart.
+- **Wheel lock from above (`wheel-lock`, `WheelLock.tsx`)**
+  - An ILLUSTRATION ("not to scale"), not a simulation. The simulators are straight-line only.
+  - **Squeezed progressively:** both wheels roll, with small steering corrections.
+  - **Front grabbed:** straight front skid mark, handlebar flapping, "steering lost", and a rear-view inset showing the fall.
+  - **Rear stamped:** the rear yaws out up to 30° with a curving skid mark.
+  - No recovery technique is taught; the advice is prevention.
+  - Placed in "Understanding the brakes", after weight transfer.
+- **Road surfaces (`surface-grip`, `SurfaceGrip.tsx`)**
+  - Five surfaces: dry asphalt, wet asphalt, gravel/sand, wet painted line, wet metal cover. Each shows a texture, the tyre and contact patch, and a grip circle against a dashed dry-road circle.
+  - Stopping-distance bars (1 s reaction plus braking) at 30/40/50 km/h, from the existing `stoppingDistance`, labelled "RideCraft model, illustrative".
+  - Values at 40 km/h: dry 11 + 8 = 19 m; wet 11 + 14 = 25 m; gravel 11 + 19; paint 11 + 23; metal 11 + 31.
+  - Placed in handling "Tyre grip", after the μ terms.
+- **Grip values: none new, all existing site values.**
+  - The wet-paint grip (0.28) moved from `progressive.ts` into `braking.ts` as `WET_PAINT_GRIP`, with the value unchanged.
+  - `WET_METAL_GRIP = 0.2` is the tyre-grip lesson's "as low as 0.2".
+  - Gravel 0.35 comes from the cockpit's `SURFACE_GRIP`.
+- **Flagged for validation (not changed):** the brake model treats grip as exactly μ × load. Real tyres gain grip less than proportionally with load, and the lesson text says "in proportion to the load".
+- **Checks:**
+  - tsc, oxlint (no new warnings), unit 310/310, build (147 pages).
+  - The browser check `tests/e2e/brake-illustrations.mjs` (screenshots in `tests/e2e/shots-brake/`) covers all states with no page errors and no sideways scroll at 390 px.
+
+### Braking video review 2 (2026-12-05, not deployed)
+- New `CbsLayout` illustration (registry `cbs-layout`, understanding-brakes lesson after drum-brake): pedal → CBS linking mechanism → rear brake + linked front; CBS on/off; "Schematic · layout varies by motorcycle"; no front/rear split numbers.
+- SurfaceGrip: the dry comparison row is hidden when Dry is selected and labelled "Dry asphalt (for comparison)" otherwise.
+- StoppingDistances: "a wet road roughly doubles it" → "wet conditions can substantially increase stopping distance — the actual increase depends on the road and the motorcycle".
+- WeightTransfer: red labelled deceleration arrow, "← direction of travel", "inertia" label on the CG arrow.
+- BrakingView: red ring round a locked wheel. WheelLock: filled red highlight on the locked tyre.
+- No physics or numbers changed.
+
+### Braking video Part 2, review 3 (2026-12-05, not deployed)
+- AbsLayout: rolling start, moving road, phase banner (about to lock → ABS eases → re-applies), "Rider's lever: held" vs "Pressure set by ABS" meters; status says the rider never pumps.
+- AbsCycle: dashed lever line + shaded ABS-release bands; softer distance wording.
+- SurfaceGrip: "Also slippery" hazards (wet leaves, oil/diesel, standing water) with no μ or distance; wet tip says wet grip varies.
+- Tested locally (desktop + 390 px, no console errors); tsc, oxlint, vitest 310/310 pass. No physics values changed.
+- Change report: ~/Desktop/RideCraft videos/05 How to brake/Part 2 How to brake/PART2-REVIEW-CHANGES.md
+
+### Braking video Part 2, review 4 (2026-12-05, not deployed)
+- FrictionCircle relabelled (current cornering demand / requested braking demand / combined grip demand / available grip limit / maximum braking capacity remaining "in total"), capacity marker + over-limit segment; maths unchanged (a²+b² ≤ (μg)²), verified by browser checks.
+- AbsLayout: separate "wheel speed recovers" phase + 5-step strip. AbsCycle: zoomed one-cycle chart with numbered pins. LineChart: optional `pins` prop.
+- tests/e2e/p9test.mjs friction-circle section updated (earlier lesson-list check in that file is stale and unrelated).
