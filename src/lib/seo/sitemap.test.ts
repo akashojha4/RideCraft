@@ -33,6 +33,8 @@ describe('sitemap', () => {
     for (const p of paths) {
       expect(p === '/' || !p.endsWith('/')).toBe(true)
       expect(p).not.toMatch(/[?#]/)
+      // The topics page has a fixed address under /learn; it isn't a module.
+      if (p === '/learn/topics') continue
       const [, a, b, c] = p.split('/')
       if (a === 'learn' && b === 'phase') expect(getAcademyPhase(c), p).toBeTruthy()
       else if (a === 'learn' && c) expect(getLesson(b, c), p).toBeTruthy()

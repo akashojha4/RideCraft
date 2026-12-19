@@ -5,7 +5,7 @@ import { derivePowertrain } from '@/lib/simulation/models/powertrain'
 import { initialWorld, stepWorld } from '@/lib/simulation/cockpitWorld'
 import { detectMistake } from '@/lib/simulation/ridingMistakes'
 import { brakesDrill, clutchDrill, gearsDrill } from './drills'
-import { cockpitScenarioGroups, cockpitScenarios, withWorld } from './index'
+import { cockpitLevels, cockpitScenarioGroups, cockpitScenarios, withWorld } from './index'
 import type { CockpitScenario } from './types'
 
 const DT = 1 / 60
@@ -51,6 +51,7 @@ describe('cockpit practice drills', () => {
     expect(new Set(cockpitScenarios.map((s) => s.id)).size).toBe(cockpitScenarios.length)
     // Every scenario is listed in exactly one group.
     expect(cockpitScenarioGroups.flatMap((g) => g.ids).sort()).toEqual(cockpitScenarios.map((s) => s.id).sort())
+    expect(cockpitLevels.flatMap((l) => l.ids).sort()).toEqual(cockpitScenarios.map((s) => s.id).sort())
   })
 
   it('clutch drill: can be completed cleanly', () => {

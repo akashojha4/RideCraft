@@ -16,7 +16,10 @@ function H({ children, id }: { children: string; id?: string }) {
 }
 
 export function LessonBlock({ block, anchorId }: { block: Block; anchorId?: string }) {
-  const from = useLocation().pathname
+  const { pathname, search } = useLocation()
+  // Opened as part of a track: come back to the lesson on that track.
+  const track = new URLSearchParams(search).get('track')
+  const from = track ? `${pathname}?track=${track}` : pathname
   switch (block.type) {
     case 'concept':
       return (
@@ -138,7 +141,7 @@ export function LessonBlock({ block, anchorId }: { block: Block; anchorId?: stri
     case 'cta':
       return (
         <Link
-          to={block.to}
+          to={track ? block.to.replace(/([?&]from=)[^&]+/, (_, key: string) => `${key}${encodeURIComponent(from)}`) : block.to}
           className="group flex items-center gap-4 rounded-2xl border border-ignition-500/30 bg-ignition-950/40 p-4 transition-colors hover:border-ignition-500/60"
         >
           <span className="min-w-0 flex-1">

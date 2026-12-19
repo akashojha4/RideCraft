@@ -2082,5 +2082,16 @@ Built for video 05 ("How to brake") at the user's request: every animation the v
 - tests/e2e/p9test.mjs friction-circle section updated (earlier lesson-list check in that file is stale and unrelated).
 
 
+## UX simplification (2026-12-19, branch `simplify-ux`, not deployed)
+One obvious next step per page; everything else a tap away. Colour tokens unchanged.
+- **Cockpit:** simulator first, next unfinished beginner drill preselected, 40 situations behind "Choose a situation" (`cockpitLevels`: Beginner / Intermediate / Hard), extra views and graphs behind "More views", help and settings folded.
+- **Learn:** "First ride essentials" track (`firstRideTrack`, 6 existing lessons, `?track=first-ride` keeps Previous/Next on it), then the 8 phases folded. Topics moved to `/learn/topics`. The full path's order is unchanged.
+- **Menu:** Learn, Practise (new `/practise`), Anatomy, Progress. All old addresses still work; the footer lists every section.
+- **Home:** hero, try-the-clutch, three-step path, call to action. The four old sections were removed.
+- **Lessons:** a block's `deeper` label folds it under "Go deeper" (never safety advice or quiz material).
+- **Scenarios:** harder versions listed once, folded by event.
+- **Feedback:** `/feedback` (rating, topic, message, optional email) sends privately through Formspree. The form ID is in `src/config/feedback.ts`; if it is emptied, production hides the links. Reviews are not published.
+- Older browser scripts in `tests/e2e` that look for the old layout need updating.
+
 ## Deployed (2026-12-05)
 Commit 4dab3c3 pushed to main and live on www.ridecraft.in: all braking-chapter simulations (reviews 1–4) plus the gear-series cockpit work and the "Why gears exist" lesson (previously marked not deployed). Checked by HTTP only (new bundle served, key pages 200, unknown URL 404).

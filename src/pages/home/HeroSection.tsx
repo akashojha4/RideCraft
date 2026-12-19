@@ -1,10 +1,9 @@
-import { ArrowRight, Gauge, ListChecks, ScanLine } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { AnimatePresence, motion, useInView, useReducedMotion, useTransform } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { MotorcycleSideView, type MotorcycleMode } from '@/components/motorcycle/MotorcycleSideView'
 import { ButtonLink } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
-import { Eyebrow } from '@/components/ui/SectionHeading'
 import { useSimulationClock } from '@/hooks/useSimulationClock'
 import { cn } from '@/lib/cn'
 import { fadeUp, staggerContainer, transition } from '@/lib/motion'
@@ -28,12 +27,6 @@ const modes: { id: MotorcycleMode; label: string; legend: string }[] = [
     label: 'Mechanical',
     legend: 'Cyan reveals what moves inside: piston, connecting rod, crankshaft, clutch and gearbox.',
   },
-]
-
-const features = [
-  { icon: ScanLine, text: 'Rider and mechanical views, side by side' },
-  { icon: Gauge, text: 'Simulations you can pause and slow down' },
-  { icon: ListChecks, text: 'A knowledge check after every lesson' },
 ]
 
 export function HeroSection() {
@@ -65,35 +58,25 @@ export function HeroSection() {
       />
       <Container className="relative grid items-center gap-12 pt-10 pb-16 sm:pt-16 lg:grid-cols-[5fr_7fr] lg:gap-10 lg:pt-20 lg:pb-24">
         <motion.div variants={staggerContainer(0.08)} initial="hidden" animate="visible" className="space-y-7">
-          <motion.div variants={fadeUp}>
-            <Eyebrow>Interactive motorcycle academy</Eyebrow>
-          </motion.div>
           <motion.h1 variants={fadeUp} className="text-[2.6rem] leading-[1.05] font-semibold text-ink sm:text-6xl">
             Understand the machine.
             <span className="block text-ignition-500">Then learn to ride it.</span>
           </motion.h1>
           <motion.p variants={fadeUp} className="max-w-xl text-lg text-ink-muted">
-            RideCraft teaches how a geared motorcycle works and how to ride one. Every control you touch is linked to what
-            happens inside the engine, clutch, gearbox and drivetrain.
+            Free interactive lessons for complete beginners. Work the controls yourself, and see what each one does inside the
+            motorcycle.
           </motion.p>
           <motion.div variants={fadeUp} className="flex flex-col gap-3 sm:flex-row">
             <ButtonLink to="/learn" size="lg" trailingIcon={<ArrowRight className="size-4" />}>
               Start learning
             </ButtonLink>
-            <ButtonLink to="/anatomy" size="lg" variant="secondary">
-              Explore the anatomy
+            <ButtonLink to="/simulators/cockpit" size="lg" variant="secondary">
+              Try the cockpit
             </ButtonLink>
           </motion.div>
-          <motion.ul variants={fadeUp} className="space-y-2.5 pt-2">
-            {features.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-sm text-ink-muted">
-                <span className="flex size-7 items-center justify-center rounded-lg border border-line bg-surface">
-                  <Icon className="size-3.5 text-ignition-400" aria-hidden />
-                </span>
-                {text}
-              </li>
-            ))}
-          </motion.ul>
+          <motion.p variants={fadeUp} className="text-sm text-ink-subtle">
+            No sign-up. Your progress is saved in this browser.
+          </motion.p>
         </motion.div>
 
         <motion.div

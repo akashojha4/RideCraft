@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getScenario } from './scenarios'
-import { academyPath, academyPhases, getAcademyPhase, practicalChallenges, progressiveGroups } from './academy'
-import { coreModules, getLesson } from './curriculum'
+import { academyPath, academyPhases, firstRideTrack, getAcademyPhase, practicalChallenges, progressiveGroups } from './academy'
+import { coreModules, getLesson, getModule, getTrackLesson, trackLessonPath } from './curriculum'
 
 describe('academy path', () => {
   it('every step points at a real core lesson, once', () => {
@@ -47,6 +47,30 @@ describe('academy path', () => {
     for (const p of academyPhases) {
       expect(getAcademyPhase(p.id)?.lessons.length).toBe(p.lessons.length)
     }
+  })
+})
+
+describe('first ride track', () => {
+  it('is made of lessons from the full path, once each', () => {
+    const path = new Set(academyPath.map((s) => `${s.moduleId}/${s.lessonId}`))
+    const keys = firstRideTrack.lessons.map((s) => `${s.moduleId}/${s.lessonId}`)
+    expect(new Set(keys).size).toBe(keys.length)
+    for (const k of keys) expect(path.has(k), k).toBe(true)
+  })
+
+  it('Previous and Next stay on the track, and end with it', () => {
+    const steps = firstRideTrack.lessons.map((s) => getTrackLesson(s.moduleId, s.lessonId)!)
+    steps.forEach((step, i) => {
+      const next = firstRideTrack.lessons[i + 1]
+      expect(step.place.step).toBe(i + 1)
+      expect(step.next?.path).toBe(next && trackLessonPath(next.moduleId, next.lessonId))
+    })
+    expect(steps[0].previous).toBeUndefined()
+    expect(getTrackLesson('mechanics', 'nope')).toBeUndefined()
+  })
+
+  it('no module takes the address of the topics page', () => {
+    expect(getModule('topics')).toBeUndefined()
   })
 })
 

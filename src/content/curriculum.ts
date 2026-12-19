@@ -1,4 +1,4 @@
-import { academyLessonIdsForModule, academyNeighbors, academyPath, phaseForLesson } from './academy'
+import { academyLessonIdsForModule, academyNeighbors, academyPath, firstRideTrack, phaseForLesson } from './academy'
 import { basicsLessons } from './modules/basics'
 import { handlingLessons } from './modules/handling'
 import { mechanicsLessons } from './modules/mechanics'
@@ -95,7 +95,12 @@ export function getModule(moduleId: string | undefined) {
   return modules.find((m) => m.id === moduleId)
 }
 
-export type LessonNeighbor = { module: LearningModule; lesson: Lesson }
+export type LessonNeighbor = {
+  module: LearningModule
+  lesson: Lesson
+  /** Address to use instead of the plain lesson page (a lesson opened as part of a track). */
+  path?: string
+}
 
 export type LessonPlace = {
   title: string
@@ -155,6 +160,23 @@ export function getLesson(moduleId: string | undefined, lessonId: string | undef
       }
     : { title: module.title, step: index + 1, of: module.lessons.length, href: `/learn/${module.id}` }
   return { module, lesson: module.lessons[index], index, previous, next, place }
+}
+
+/** A lesson's address within the first-ride track, so Next and Previous stay on the track. */
+export const trackLessonPath = (moduleId: string, lessonId: string) => `${lessonPath(moduleId, lessonId)}?track=${firstRideTrack.id}`
+
+/** The lesson as a step of the first-ride track: the same lesson, with the track's place and neighbours. */
+export function getTrackLesson(moduleId: string | undefined, lessonId: string | undefined) {
+  const found = getLesson(moduleId, lessonId)
+  const at = firstRideTrack.lessons.findIndex((s) => s.moduleId === moduleId && s.lessonId === lessonId)
+  if (!found || at < 0) return undefined
+  const step = (n: number): LessonNeighbor | undefined => {
+    const ref = firstRideTrack.lessons[n]
+    const neighbor = ref && neighborAt(ref.moduleId, ref.lessonId)
+    return neighbor && { ...neighbor, path: trackLessonPath(ref.moduleId, ref.lessonId) }
+  }
+  const place: LessonPlace = { title: firstRideTrack.title, step: at + 1, of: firstRideTrack.lessons.length, href: '/learn' }
+  return { ...found, previous: step(at - 1), next: step(at + 1), place }
 }
 
 export function lessonPath(moduleId: string, lessonId: string) {

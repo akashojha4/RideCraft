@@ -1,18 +1,14 @@
-import { AnatomyPreviewSection } from './home/AnatomyPreviewSection'
-import { CategoriesSection } from './home/CategoriesSection'
 import { CtaSection } from './home/CtaSection'
 import { HeroSection } from './home/HeroSection'
-import { LearningPathSection } from './home/LearningPathSection'
-import { MethodSection } from './home/MethodSection'
+import { PathSection } from './home/PathSection'
+import { TryItSection } from './home/TryItSection'
 
 export default function HomePage() {
   return (
     <>
       <HeroSection />
-      <MethodSection />
-      <CategoriesSection />
-      <AnatomyPreviewSection />
-      <LearningPathSection />
+      <TryItSection />
+      <PathSection />
       <CtaSection />
     </>
   )

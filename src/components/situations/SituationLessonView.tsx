@@ -34,7 +34,8 @@ export function SituationLessonView({ module, lesson, previous, next, place }: {
   const section = SECTIONS[at]
   const record = useProgress().lessons[`${module.id}/${lesson.id}`]
   const path = lessonPath(module.id, lesson.id)
-  const practice = `/simulators/cockpit?practice=${scenario.id}&from=${encodeURIComponent(`${path}?section=practice`)}`
+  const track = params.get('track')
+  const practice = `/simulators/cockpit?practice=${scenario.id}&from=${encodeURIComponent(`${path}?${track ? `track=${track}&` : ''}section=practice`)}`
   // First open of this lesson in this browser: the store creates its record, and GA hears about it once.
   useEffect(() => {
     if (progress.visitLesson(module.id, lesson.id)) trackLessonStarted(module, lesson)
@@ -45,7 +46,11 @@ export function SituationLessonView({ module, lesson, previous, next, place }: {
     if (completed) trackLessonCompleted(module, lesson, quiz)
   }
   const go = (k: number) => {
-    setParams(k === 0 ? {} : { section: SECTIONS[k].id })
+    // Keep the rest of the address (a lesson opened as part of a track stays on it).
+    const to = new URLSearchParams(params)
+    if (k === 0) to.delete('section')
+    else to.set('section', SECTIONS[k].id)
+    setParams(to)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -117,7 +122,7 @@ export function SituationLessonView({ module, lesson, previous, next, place }: {
             {section.title}
           </h2>
 
-          {section.id === 'situation' && <SituationSection teaching={teaching} scenario={scenario} run={run} from={`${path}?section=situation`} />}
+          {section.id === 'situation' && <SituationSection teaching={teaching} scenario={scenario} run={run} from={`${path}?${track ? `track=${track}&` : ''}section=situation`} />}
           {section.id === 'controls' && <ControlsSection teaching={teaching} scenario={scenario} run={run} />}
           {section.id === 'timeline' && (
             <>

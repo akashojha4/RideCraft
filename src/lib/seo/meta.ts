@@ -47,6 +47,16 @@ const STATIC: Record<string, Omit<PageMeta, 'path'>> = {
     description:
       'A free motorcycle course in eight phases, from the machine and your kit to first controls, turning, traffic and roadcraft. Open any lesson — no sign-up needed.',
   },
+  '/learn/topics': {
+    title: brand('Motorcycle Lessons by Topic — Clutch, Gears, Brakes, Turning'),
+    description:
+      'Every free RideCraft lesson grouped by topic: motorcycle basics, pre-ride checks, your first ride, riding situations, turning, roadcraft and mechanics.',
+  },
+  '/practise': {
+    title: brand('Practise Motorcycle Riding Online — Simulators and Scenarios'),
+    description:
+      'Practise motorcycle riding in your browser: a rider cockpit, control simulators, real-road decisions, yard challenges and a pre-ride checklist.',
+  },
   '/challenges': {
     title: brand('Practical Motorcycle Riding Challenges for Beginners'),
     description:
@@ -115,6 +125,11 @@ const STATIC: Record<string, Omit<PageMeta, 'path'>> = {
   '/progress/assessment': {
     title: brand('Knowledge Assessment'),
     description: 'Test what you know with questions from every module. A knowledge test, not a riding test.',
+    noindex: true,
+  },
+  '/feedback': {
+    title: brand('Send Feedback'),
+    description: 'Tell the RideCraft team what helped, what confused you and what is missing. Private, and no sign-up needed.',
     noindex: true,
   },
   '/design-system': {

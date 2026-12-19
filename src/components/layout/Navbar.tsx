@@ -1,10 +1,10 @@
 import { Menu, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ButtonLink } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
-import { primaryNav } from '@/config/navigation'
+import { navActive, primaryNav } from '@/config/navigation'
 import { cn } from '@/lib/cn'
 import { transition } from '@/lib/motion'
 import { Logo } from './Logo'
@@ -41,22 +41,17 @@ export function Navbar() {
       <Container className="flex h-16 items-center justify-between gap-6">
         <Logo />
 
-        <nav aria-label="Primary" className="hidden lg:block">
+        <nav aria-label="Primary" className="hidden md:block">
           <ul className="flex items-center gap-1">
-            {primaryNav.map((item) => (
+            {primaryNav.map((item) => {
+              const isActive = navActive(item, pathname)
+              return (
               <li key={item.to}>
-                <NavLink
+                <Link
                   to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    cn(
-                      'relative rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                      isActive ? 'text-ink' : 'text-ink-muted hover:text-ink',
-                    )
-                  }
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn('relative rounded-lg px-3 py-2 text-sm font-medium transition-colors', isActive ? 'text-ink' : 'text-ink-muted hover:text-ink')}
                 >
-                  {({ isActive }) => (
-                    <>
                       {item.label}
                       {isActive && (
                         <motion.span
@@ -65,15 +60,14 @@ export function Navbar() {
                           transition={transition.base}
                         />
                       )}
-                    </>
-                  )}
-                </NavLink>
+                </Link>
               </li>
-            ))}
+              )
+            })}
           </ul>
         </nav>
 
-        <div className="hidden lg:block">
+        <div className="hidden md:block">
           <ButtonLink to="/learn" size="sm">
             Start learning
           </ButtonLink>
@@ -81,7 +75,7 @@ export function Navbar() {
 
         <button
           type="button"
-          className="-mr-2 inline-flex size-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-raised hover:text-ink lg:hidden"
+          className="-mr-2 inline-flex size-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-raised hover:text-ink md:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? 'Close menu' : 'Open menu'}
@@ -96,28 +90,26 @@ export function Navbar() {
           <motion.nav
             id="mobile-nav"
             aria-label="Primary"
-            className="overflow-hidden border-t border-line lg:hidden"
+            className="overflow-hidden border-t border-line md:hidden"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={transition.base}
           >
             <Container className="flex flex-col gap-1 py-4">
-              {primaryNav.map((item) => (
-                <NavLink
+              {primaryNav.map((item) => {
+              const isActive = navActive(item, pathname)
+              return (
+                <Link
                   key={item.to}
                   to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    cn(
-                      'rounded-lg px-3 py-3 text-base font-medium',
-                      isActive ? 'bg-surface-raised text-ink' : 'text-ink-muted hover:text-ink',
-                    )
-                  }
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn('rounded-lg px-3 py-3 text-base font-medium', isActive ? 'bg-surface-raised text-ink' : 'text-ink-muted hover:text-ink')}
                 >
                   {item.label}
-                </NavLink>
-              ))}
+                </Link>
+                )
+              })}
               <ButtonLink to="/learn" className="mt-3">
                 Start learning
               </ButtonLink>

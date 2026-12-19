@@ -1,10 +1,11 @@
-import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, CircleAlert, Compass, Eye, GraduationCap, Info, Keyboard, PartyPopper, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, CircleAlert, Eye, Hand, Info, Keyboard, Layers, ListFilter, PartyPopper, Pause, Play, Settings2, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { NO_HIGHLIGHT, crossHighlight } from '@/components/cockpit/crossView'
 import { InsideTheMachine } from '@/components/cockpit/machine/InsideTheMachine'
 import { MachineSummary } from '@/components/cockpit/machine/MachineSummary'
 import { ModeSwitcher, type CockpitMode } from '@/components/cockpit/ModeSwitcher'
+import { SituationPicker } from '@/components/cockpit/SituationPicker'
 import { RiderCockpit } from '@/components/cockpit/RiderCockpit'
 import { GearSpeedPlot } from '@/components/cockpit/GearSpeedPlot'
 import { ClutchLinkPanel } from '@/components/cockpit/ClutchLinkPanel'
@@ -15,7 +16,7 @@ import { TopDownMap } from '@/components/cockpit/road/TopDownMap'
 import { GuidedSteps } from '@/components/simulation/GuidedSteps'
 import { DemoDriver, type DemoHandle } from '@/components/cockpit/DemoDriver'
 import { lessonForScenario } from '@/content/curriculum'
-import { cockpitScenarioGroups, cockpitScenarios, getCockpitScenario, withWorld } from '@/content/scenarios/cockpit'
+import { cockpitLevels, cockpitScenarios, getCockpitScenario, scenarioAfter, withWorld } from '@/content/scenarios/cockpit'
 import { demoPlan, runScenario } from '@/content/scenarios/cockpit/run'
 import type { DemoStatus } from '@/hooks/useDemoPlayer'
 import type { RideNudge } from '@/lib/simulation/rideNudge'
@@ -29,7 +30,7 @@ import { AssumptionsPanel } from '@/components/simulation/AssumptionsPanel'
 import { ExplanationPanel } from '@/components/simulation/ExplanationPanel'
 import { PlaybackControls } from '@/components/simulation/PlaybackControls'
 import { Container } from '@/components/ui/Container'
-import { SectionHeading } from '@/components/ui/SectionHeading'
+import { Disclosure } from '@/components/ui/Disclosure'
 import { useCockpitSim } from '@/hooks/useCockpitSim'
 import { cn } from '@/lib/cn'
 import { leverForClamp } from '@/lib/mechanics/clutch'
@@ -37,7 +38,7 @@ import { REDLINE_RPM, REVERSED_PATTERN, STANDARD_PATTERN } from '@/lib/mechanics
 import { leanForCurvature } from '@/lib/simulation/cockpitWorld'
 import { rideFeel } from '@/lib/simulation/rideFeel'
 import { nextHint } from '@/lib/simulation/cockpitHints'
-import { progress as progressStore } from '@/lib/progress/store'
+import { progress as progressStore, useProgress } from '@/lib/progress/store'
 import { guidedComplete } from '@/lib/simulation/guided'
 import type { MistakeId } from '@/lib/simulation/ridingMistakes'
 import type { Stage } from '@/lib/simulation/model'
@@ -114,10 +115,6 @@ function savedDetail() {
   }
 }
 
-const PICK = 'flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm'
-const PICKED = 'border-coolant-500/60 bg-coolant-950 text-coolant-200'
-const UNPICKED = 'border-line text-ink-muted hover:text-ink'
-
 /** Scroll the step instruction and the cockpit into view, and give the cockpit the keyboard. */
 function focusCockpit() {
   document.querySelector('[data-hint]')?.parentElement?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -130,7 +127,10 @@ export default function RiderCockpitPage() {
   const linked = getCockpitScenario(params.get('practice'))
   const fromRaw = params.get('from')
   const fromLesson = fromRaw && (fromRaw.startsWith('/learn/') || fromRaw.startsWith('/scenarios/')) ? fromRaw : null
-  const cockpitSim = useCockpitSim(linked?.setup, linked?.world)
+  // Without a link, a beginner starts on the next control drill they haven't finished; after those, the cockpit opens for free riding.
+  const { exercisesPassed } = useProgress()
+  const [initial] = useState(() => linked ?? getCockpitScenario(cockpitLevels[0].ids.find((id) => !exercisesPassed[`cockpit/${id}`])))
+  const cockpitSim = useCockpitSim(initial?.setup, initial?.world)
   const { sim, controls, road, notice, start, stop, reset, setStage, lastDownshift, signal, getWorld, worldSpec, crossing } = cockpitSim
   const [watchingDemo, setWatchingDemo] = useState(false)
   const [watchState, setWatchState] = useState<{ index: number; status: DemoStatus; done: readonly boolean[]; nudge: RideNudge }>(WATCH_IDLE)
@@ -151,9 +151,9 @@ export default function RiderCockpitPage() {
   const [focus, setFocus] = useState<{ stage: Stage | null; parts: PowertrainPart[] }>({ stage: null, parts: [] })
 
   // Guided scenarios and drills: the steps run on the same simulation; mistakes are explained, not failed.
-  const [scenarioId, setScenarioId] = useState(() => linked?.id ?? cockpitScenarios[0].id)
+  const [scenarioId, setScenarioId] = useState(() => initial?.id ?? cockpitScenarios[0].id)
   const scenario = getCockpitScenario(scenarioId) ?? cockpitScenarios[0]
-  const guide = useGuidedMode(sim, withWorld(scenario.steps, getWorld), { startActive: !!linked, follow: true, autoAdvanceMs: 3500 })
+  const guide = useGuidedMode(sim, withWorld(scenario.steps, getWorld), { startActive: !!initial, follow: true, autoAdvanceMs: 3500 })
   const [detail, setDetailState] = useState(savedDetail)
   const setDetail = (on: boolean) => {
     setDetailState(on)
@@ -165,10 +165,10 @@ export default function RiderCockpitPage() {
   }
   const hintRef = useRef<HTMLDivElement>(null)
   // The running scenario's own mistakes (traffic, signals, bumps) are judged with the world in view.
-  const watching = useRef<CockpitScenario | undefined>(linked)
+  const watching = useRef<CockpitScenario | undefined>(initial)
   const worldWatch = useMemo(() => ({ watch: () => watching.current?.watch, world: getWorld }), [getWorld])
   const mistakes = useRidingMistakes(sim, worldWatch)
-  const run = useRef(linked ? 1 : 0)
+  const run = useRef(initial ? 1 : 0)
   const demoRef = useRef<DemoHandle>(null)
   const demoRun = useMemo(() => (scenario.demo?.length ? runScenario(scenario, demoPlan(scenario)) : null), [scenario])
   const onWatchChange = useCallback((next: { index: number; status: DemoStatus; done: readonly boolean[]; nudge: RideNudge }) => setWatchState(next), [])
@@ -214,6 +214,7 @@ export default function RiderCockpitPage() {
   const mistake = guide.active && mistakeId ? scenario.mistakes.find((m) => m.id === mistakeId) : undefined
   const complete = guide.active && guidedComplete(guide.progress)
   const taught = lessonForScenario(scenario.id)
+  const following = scenarioAfter(scenario.id)
 
   // Record each completed run once in the learner's progress.
   const recorded = useRef(0)
@@ -301,7 +302,7 @@ export default function RiderCockpitPage() {
   // The instruction sits directly above the controls, so the learner reads it where they act.
   const warning = !!notice || controls.shift?.moved === false || (guide.active && !!mistake && !guide.stepDone)
   const hint = (
-    <div ref={hintRef} className="flex scroll-mt-20 flex-wrap items-center justify-between gap-3">
+    <div ref={hintRef} className="flex scroll-mt-20 flex-wrap items-center gap-2">
       <div
         aria-live="polite"
         data-hint
@@ -310,7 +311,8 @@ export default function RiderCockpitPage() {
         data-watch-done={watchingDemo ? watchState.done.map((x) => (x ? 1 : 0)).join('') : undefined}
         className={cn(
           'min-h-5 flex-1 text-sm',
-          (guide.active || watchingDemo) && 'rounded-xl border px-4 py-3 text-base',
+          // The step gets its own line; the buttons sit under it.
+          (guide.active || watchingDemo) && 'basis-full rounded-xl border px-4 py-3 text-base',
           (guide.active || watchingDemo) && (watchingDemo ? 'border-coolant-500/40 bg-coolant-950/40 text-ink' : warning ? 'border-caution-500/40 bg-caution-950/30' : guide.stepDone ? 'border-ok-500/30 bg-ok-950/30 text-ink' : 'border-coolant-500/40 bg-coolant-950/40 text-ink'),
           warning && !watchingDemo ? 'text-caution-400' : !guide.active && !watchingDemo && 'text-ink-muted',
         )}
@@ -357,6 +359,11 @@ export default function RiderCockpitPage() {
             <Eye className="size-4" aria-hidden /> Watch how it’s done
           </button>
         ))}
+      {complete && !watchingDemo && following && (
+        <button type="button" data-next-situation onClick={() => startGuide(following)} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-ignition-500 px-4 text-sm font-medium text-bg hover:bg-ignition-400">
+          Next: {following.title} <ArrowRight className="size-4" aria-hidden />
+        </button>
+      )}
       <button
         type="button"
         aria-pressed={!sound.muted}
@@ -382,7 +389,7 @@ export default function RiderCockpitPage() {
   )
   const legend = (
     <p className="hidden flex-wrap gap-x-4 gap-y-1 text-xs text-ink-subtle pointer-fine:flex" data-key-legend>
-      <span className="text-ink-muted">Both hands (click the cockpit first):</span>
+      <span className="text-ink-muted">Keyboard (click the cockpit first):</span>
       {KEY_LEGEND.map(([k, what]) => (
         <span key={k}>
           <kbd className="rounded border border-line bg-surface px-1 font-mono text-ink">{k}</kbd> {what}
@@ -419,10 +426,24 @@ export default function RiderCockpitPage() {
     <>
       {legend}
       {map}
-      {gearPlot}
-      {clutchLink}
     </>
   )
+  const plots = (
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      {gearPlot}
+      {clutchLink}
+    </div>
+  )
+  const exploreFreely = () => {
+    // Leave a scenario's hill, surface and traffic behind as well as its steps.
+    const sc = watching.current
+    watching.current = undefined
+    setWatchingDemo(false)
+    setWatchState(WATCH_IDLE)
+    guide.exit()
+    setPickerOpen(false)
+    if (sc && (sc.world || sc.setup.grade || (sc.setup.surface && sc.setup.surface !== 'dry'))) reset()
+  }
   const chainStrip = <CauseEffectChain chain={chain} active={focus.stage} onActiveChange={(stage, parts) => setFocus({ stage, parts })} />
   const explanation = <ExplanationPanel tone={story.tone} title={story.title} text={story.text} />
   const machineFull = <InsideTheMachine sim={sim} highlight={{ cards: hl.cards, stages: hl.stages }} />
@@ -431,98 +452,125 @@ export default function RiderCockpitPage() {
   const roadSmall = <RoadPreview sim={sim} downshiftAge={downshiftAge} highlighted={hl.sideView} onExpand={() => setMode('road')} crossing={crossing} />
 
   return (
-    <Container className="space-y-8 py-10 sm:py-14">
-      <SectionHeading
-        as="h1"
-        eyebrow="Rider cockpit"
-        title="Sit in the rider’s seat"
-        description="The road ahead fills the view, and every control is where it is on a real motorcycle: the clutch under your left hand, the throttle and front brake under your right, the gear lever at your left foot and the rear brake at your right."
-      />
+    <Container className="space-y-5 py-5 sm:py-6">
       {fromLesson && (
         <Link to={fromLesson} className="inline-flex items-center gap-1.5 text-sm text-ignition-400 hover:text-ignition-300">
           <ArrowLeft className="size-4" aria-hidden /> {fromLesson.startsWith('/scenarios/') ? 'Back to the scenario' : 'Back to the lesson'}
         </Link>
       )}
-      <details open={!linked} data-cockpit-help className="group rounded-2xl border border-line bg-surface text-sm text-ink-muted">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-2 text-ink [&::-webkit-details-marker]:hidden">
-          <Info className="size-5 shrink-0 text-coolant-400" aria-hidden />
-          <span className="flex-1 font-medium">New here? How to use the cockpit</span>
-          <ChevronDown className="size-4 shrink-0 text-ink-subtle transition-transform group-open:rotate-180" aria-hidden />
-        </summary>
-        <div className="space-y-2 px-4 pb-4 pl-12">
-          <p>
-            Choose <span className="text-ink">Starting and moving off</span>: the guide tells you what to do one step at a time and moves on as you do it. Not sure of the order? Press “Watch how it’s done” and the cockpit rides it for you.
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold text-ink sm:text-3xl">Rider cockpit</h1>
+          <p className="mt-1 text-sm text-ink-muted" data-current-situation>
+            {guide.active ? (
+              <>
+                Now riding: <span className="text-ink">{scenario.title}</span>
+              </>
+            ) : (
+              'Riding freely. Choose a situation to be guided step by step.'
+            )}
           </p>
-          <p className="hidden pointer-fine:block">
-            <span className="font-medium text-ink">On a computer, use the keyboard</span> — click the cockpit first. Press <span className="text-ink">I</span> to start the engine. <span className="text-ink">Hold A</span> to pull the clutch in and{' '}
-            <span className="text-ink">hold Z</span> to let it out; <span className="text-ink">E / D</span> change gear up / down and <span className="text-ink">N</span> finds neutral. <span className="text-ink">Hold ↑</span> to open the throttle, <span className="text-ink">Space</span> for the front brake and{' '}
-            <span className="text-ink">S</span> for the rear. A tap moves a control a little; holding moves it further. A control stays where you leave it, and Shift moves it slowly.
-          </p>
-          <p className="pointer-fine:hidden">
-            <span className="font-medium text-ink">On a phone or tablet</span>, drag each lever with a finger — you can use two fingers at once. Tap “Fill the screen” and turn the phone sideways for the biggest controls.
-          </p>
-          <p>A simplified model for learning — practise real riding only with qualified instruction.</p>
         </div>
-      </details>
-
-      <div className="space-y-3">
-        {/* On a phone the list folds away behind one button, so the cockpit isn't far down the page. */}
-        <button
-          type="button"
-          aria-expanded={pickerOpen}
-          aria-controls="scenario-picker"
-          onClick={() => setPickerOpen((o) => !o)}
-          className={cn('flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line px-4 text-left text-sm text-ink', !linked && 'sm:hidden')}
-        >
-          <span className="min-w-0 truncate">{guide.active ? scenario.title : 'Explore freely'}</span>
-          <span className="flex shrink-0 items-center gap-1 text-ink-muted">
-            Scenarios ({cockpitScenarios.length}) <ChevronDown className={cn('size-4 transition-transform', pickerOpen && 'rotate-180')} aria-hidden />
-          </span>
-        </button>
-        <div id="scenario-picker" role="group" aria-label="How to learn" className={cn('space-y-3', pickerOpen ? 'block' : linked ? 'hidden' : 'hidden sm:block')}>
+        <div className="flex gap-2">
           <button
             type="button"
-            aria-pressed={!guide.active}
-            onClick={() => {
-              // Leave a scenario's hill, surface and traffic behind as well as its steps.
-              const sc = watching.current
-              watching.current = undefined
-              setWatchingDemo(false)
-              setWatchState(WATCH_IDLE)
-              guide.exit()
-              setPickerOpen(false)
-              if (sc && (sc.world || sc.setup.grade || (sc.setup.surface && sc.setup.surface !== 'dry'))) reset()
-            }}
-            className={cn(PICK, !guide.active ? PICKED : UNPICKED)}
+            aria-expanded={pickerOpen}
+            aria-controls="scenario-picker"
+            onClick={() => setPickerOpen((o) => !o)}
+            className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface-raised px-3 text-sm whitespace-nowrap sm:px-4 font-medium text-ink hover:bg-surface-overlay lg:flex-none"
           >
-            <Compass className="size-4" aria-hidden /> Explore freely
+            <ListFilter className="size-4 text-ignition-400" aria-hidden /> Choose a situation
+            <ChevronDown className={cn('size-4 text-ink-subtle transition-transform', pickerOpen && 'rotate-180')} aria-hidden />
           </button>
-          {cockpitScenarioGroups.map((g) => (
-            <div key={g.title}>
-              <p className="text-xs font-medium tracking-wide text-ink-subtle uppercase">{g.title}</p>
-              <div className="mt-1.5 flex flex-wrap gap-2">
-                {g.ids.map((id) => getCockpitScenario(id)).filter((sc): sc is CockpitScenario => !!sc).map((sc) => (
-                  <button
-                    key={sc.id}
-                    type="button"
-                    aria-pressed={guide.active && scenario.id === sc.id}
-                    title={sc.summary}
-                    onClick={() => {
-                      setPickerOpen(false)
-                      startGuide(sc)
-                    }}
-                    className={cn(PICK, guide.active && scenario.id === sc.id ? PICKED : UNPICKED)}
-                  >
-                    <GraduationCap className="size-4" aria-hidden /> {sc.title}
-                    {sc.id === cockpitScenarios[0].id && !(guide.active && scenario.id === sc.id) && (
-                      <span className="rounded-md bg-ignition-500 px-1.5 py-0.5 text-[11px] font-medium text-bg">Start here</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
+          <button
+            type="button"
+            aria-expanded={detail}
+            onClick={() => {
+              if (detail) setMode('rider')
+              setDetail(!detail)
+            }}
+            data-detail-toggle
+            className={cn('flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium whitespace-nowrap sm:px-4', detail ? 'border-coolant-500/60 bg-coolant-950 text-coolant-200' : 'border-line text-ink-muted hover:text-ink')}
+          >
+            <Layers className="size-4" aria-hidden /> {detail ? 'Fewer views' : 'More views'}
+          </button>
         </div>
+      </div>
+
+      {pickerOpen && (
+        <SituationPicker
+          currentId={guide.active ? scenario.id : undefined}
+          onExplore={exploreFreely}
+          onPick={(sc) => {
+            setPickerOpen(false)
+            startGuide(sc)
+          }}
+        />
+      )}
+
+      {watchingDemo && demoRun && (
+        <DemoDriver cockpit={cockpitSim} scenario={scenario} run={demoRun} handle={demoRef} onChange={onWatchChange} />
+      )}
+
+      {detail && <ModeSwitcher mode={mode} onChange={setMode} />}
+
+      {/* One simulation, four layouts: switching only rearranges these pieces. */}
+      <div data-mode={mode} className="space-y-6">
+        {mode === 'rider' && (
+          <>
+            {/* Sized so the instruction and the whole cockpit fit on one laptop screen. */}
+            <div className="mx-auto max-w-[max(42rem,calc((100svh-13rem)*16/9))] space-y-3">
+              {hint}
+              {cockpit}
+              {status}
+            </div>
+            {!guide.active && explanation}
+            {detail && (
+              <>
+                {plots}
+                {chainStrip}
+                {guide.active && explanation}
+                <div className="grid gap-4 lg:grid-cols-2">
+                  {machineSmall}
+                  {roadSmall}
+                </div>
+              </>
+            )}
+          </>
+        )}
+        {(mode === 'machine' || mode === 'road') && (
+          <>
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+              {/* The controls come first (narrow screens: above the full view); on wide screens they sit in the right-hand column. */}
+              <aside aria-label="Your controls" className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-1">
+                {hint}
+                {cockpit}
+                {status}
+                {mode === 'machine' ? roadSmall : machineSmall}
+              </aside>
+              <div className="min-w-0 lg:col-start-1 lg:row-start-1">{mode === 'machine' ? machineFull : roadFull}</div>
+            </div>
+            {plots}
+            {chainStrip}
+            {explanation}
+          </>
+        )}
+        {mode === 'split' && (
+          <>
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+              <div className="min-w-0 space-y-3">
+                {hint}
+                {cockpit}
+                {status}
+              </div>
+              {roadSmall}
+            </div>
+            {machineSmall}
+            {plots}
+            {chainStrip}
+            {explanation}
+          </>
+        )}
       </div>
 
       {guide.active && guide.step && (
@@ -573,82 +621,55 @@ export default function RiderCockpitPage() {
         </div>
       )}
 
-      {watchingDemo && demoRun && (
-        <DemoDriver cockpit={cockpitSim} scenario={scenario} run={demoRun} handle={demoRef} onChange={onWatchChange} />
-      )}
-
-      <ModeSwitcher mode={mode} onChange={setMode} />
-
-      {/* One simulation, four layouts: switching only rearranges these pieces. */}
-      <div data-mode={mode} className="space-y-6">
-        {mode === 'rider' && (
-          <>
-            {/* Sized so the instruction and the whole cockpit fit on one laptop screen. */}
-            <div className="mx-auto max-w-[max(42rem,calc((100svh-13rem)*16/9))] space-y-3">
-              {hint}
-              {cockpit}
-              {status}
-            </div>
-            {explanation}
-            {detail ? (
-              <>
-                {chainStrip}
-                <div className="grid gap-4 lg:grid-cols-2">
-                  {machineSmall}
-                  {roadSmall}
-                </div>
-              </>
-            ) : null}
-            <button
-              type="button"
-              aria-expanded={detail}
-              onClick={() => setDetail(!detail)}
-              data-detail-toggle
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line text-sm text-ink-muted hover:text-ink"
-            >
-              <ChevronDown className={cn('size-4 transition-transform', detail && 'rotate-180')} aria-hidden />
-              {detail ? 'Hide the machine readouts' : 'Show what happens inside the machine (engine, clutch, gearbox, chain)'}
-            </button>
-          </>
-        )}
-        {(mode === 'machine' || mode === 'road') && (
-          <>
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
-              {/* The controls come first (narrow screens: above the full view); on wide screens they sit in the right-hand column. */}
-              <aside aria-label="Your controls" className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-1">
-                {hint}
-                {cockpit}
-                {status}
-                {mode === 'machine' ? roadSmall : machineSmall}
-              </aside>
-              <div className="min-w-0 lg:col-start-1 lg:row-start-1">{mode === 'machine' ? machineFull : roadFull}</div>
-            </div>
-            {chainStrip}
-            {explanation}
-          </>
-        )}
-        {mode === 'split' && (
-          <>
-            <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-              <div className="min-w-0 space-y-3">
-                {hint}
-                {cockpit}
-                {status}
+      <section aria-labelledby="cockpit-help" className="space-y-3 pt-4">
+        <h2 id="cockpit-help" className="text-lg font-semibold text-ink">
+          Help and settings
+        </h2>
+        <Disclosure data-cockpit-help title="How to use the cockpit" icon={<Info className="size-5 shrink-0 text-coolant-400" aria-hidden />}>
+          <div className="space-y-2 text-sm text-ink-muted">
+            <p>The line above the cockpit tells you what to do next, and moves on as you do it. Not sure? Press “Watch how it’s done” and the cockpit rides it for you.</p>
+            <p className="hidden pointer-fine:block">
+              <span className="font-medium text-ink">On a computer, use the keyboard.</span> Click the cockpit first. A tap moves a control a little; holding the key moves it further. A control stays where you leave it.
+            </p>
+            <p className="pointer-fine:hidden">
+              <span className="font-medium text-ink">On a phone or tablet</span>, drag each lever with a finger — you can use two fingers at once. Tap “Fill the screen” and turn the phone sideways for the biggest controls.
+            </p>
+          </div>
+        </Disclosure>
+        <Disclosure title="Keyboard controls" icon={<Keyboard className="size-5 shrink-0 text-ink-muted" aria-hidden />}>
+          <p className="mt-1 text-sm text-ink-muted">Click or tab into the cockpit first.</p>
+          <dl className="mt-3 space-y-1.5 text-sm">
+            {KEYS.map(([k, what]) => (
+              <div key={k} className="flex gap-3">
+                <dt className="w-16 shrink-0 font-mono text-ink">{k}</dt>
+                <dd className="text-ink-muted">{what}</dd>
               </div>
-              {roadSmall}
-            </div>
-            {machineSmall}
-            {chainStrip}
-            {explanation}
-          </>
-        )}
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <section aria-labelledby="cockpit-settings" className="space-y-4 rounded-2xl border border-line bg-surface p-5">
-          <h2 id="cockpit-settings" className="text-lg font-semibold text-ink">
-            Settings
-          </h2>
+            ))}
+          </dl>
+        </Disclosure>
+        <Disclosure title="Which hand or foot does what" icon={<Hand className="size-5 shrink-0 text-ink-muted" aria-hidden />}>
+        <table className="mt-3 w-full text-left text-sm">
+          <thead className="text-ink-subtle">
+            <tr>
+              <th className="py-1.5 font-medium">Control</th>
+              <th className="py-1.5 font-medium">Operated by</th>
+              <th className="py-1.5 font-medium">On screen</th>
+            </tr>
+          </thead>
+          <tbody className="text-ink-muted">
+            {HANDS_AND_FEET.map((r) => (
+              <tr key={r.control} className="border-t border-line">
+                <td className="py-1.5 text-ink">{r.control}</td>
+                <td className="py-1.5">{r.by}</td>
+                <td className="py-1.5">{r.where}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-sm text-ink-subtle">This is the conventional layout of a geared motorcycle. Some motorcycles differ — check your own owner’s manual.</p>
+        </Disclosure>
+        <Disclosure title="Settings" hint="Spring-back levers, gear pattern" icon={<Settings2 className="size-5 shrink-0 text-ink-muted" aria-hidden />}>
+          <div className="space-y-4">
           <label className="flex items-start gap-3">
             <input type="checkbox" role="switch" checked={controls.springBack} onChange={(e) => controls.setSpringBack(e.target.checked)} className="mt-1 size-4 accent-[var(--color-ignition-500)]" />
             <span>
@@ -681,48 +702,11 @@ export default function RiderCockpitPage() {
               ))}
             </div>
           </fieldset>
-        </section>
-        <section aria-labelledby="cockpit-keys" className="rounded-2xl border border-line bg-surface p-5">
-          <h2 id="cockpit-keys" className="flex items-center gap-2 text-lg font-semibold text-ink">
-            <Keyboard className="size-5 text-ink-muted" aria-hidden /> Keyboard
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">Click or tab into the cockpit first.</p>
-          <dl className="mt-3 space-y-1.5 text-sm">
-            {KEYS.map(([k, what]) => (
-              <div key={k} className="flex gap-3">
-                <dt className="w-16 shrink-0 font-mono text-ink">{k}</dt>
-                <dd className="text-ink-muted">{what}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </div>
-
-      <section aria-labelledby="hands-feet" className="rounded-2xl border border-line bg-surface p-5">
-        <h2 id="hands-feet" className="text-lg font-semibold text-ink">
-          Which hand or foot does what
-        </h2>
-        <table className="mt-3 w-full text-left text-sm">
-          <thead className="text-ink-subtle">
-            <tr>
-              <th className="py-1.5 font-medium">Control</th>
-              <th className="py-1.5 font-medium">Operated by</th>
-              <th className="py-1.5 font-medium">On screen</th>
-            </tr>
-          </thead>
-          <tbody className="text-ink-muted">
-            {HANDS_AND_FEET.map((r) => (
-              <tr key={r.control} className="border-t border-line">
-                <td className="py-1.5 text-ink">{r.control}</td>
-                <td className="py-1.5">{r.by}</td>
-                <td className="py-1.5">{r.where}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="mt-3 text-sm text-ink-subtle">This is the conventional layout of a geared motorcycle. Some motorcycles differ — check your own owner’s manual.</p>
+          </div>
+        </Disclosure>
       </section>
 
+      <p className="text-sm text-ink-subtle">A simplified model for learning — practise real riding only with qualified instruction.</p>
       <AssumptionsPanel assumptions={ASSUMPTIONS} />
       <RelatedLessons lessons={relatedLessonsForPage('/simulators/cockpit')} />
     </Container>

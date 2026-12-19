@@ -16,6 +16,8 @@ export const router = createBrowserRouter([
     children: [
       { index: true, lazy: page(() => import('@/pages/HomePage')) },
       { path: 'learn', lazy: page(() => import('@/pages/LearnPage')) },
+      { path: 'learn/topics', lazy: page(() => import('@/pages/TopicsPage')) },
+      { path: 'practise', lazy: page(() => import('@/pages/PractisePage')) },
       { path: 'challenges', lazy: page(() => import('@/pages/ChallengesPage')) },
       { path: 'learn/phase/:phaseId', lazy: page(() => import('@/pages/PhasePage')) },
       { path: 'learn/:moduleId', lazy: page(() => import('@/pages/ModulePage')) },
@@ -33,6 +35,7 @@ export const router = createBrowserRouter([
       { path: 'progress', lazy: page(() => import('@/pages/ProgressPage')) },
       { path: 'progress/assessment', lazy: page(() => import('@/pages/AssessmentPage')) },
       { path: 'checklist', lazy: page(() => import('@/pages/ChecklistPage')) },
+      { path: 'feedback', lazy: page(() => import('@/pages/FeedbackPage')) },
       { path: 'glossary', lazy: page(() => import('@/pages/GlossaryPage')) },
       // An internal design reference: only served while developing.
       ...(import.meta.env.DEV ? [{ path: 'design-system', lazy: page(() => import('@/pages/DesignSystemPage')) }] : []),

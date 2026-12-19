@@ -623,7 +623,7 @@ export const basicsLessons: Lesson[] = [
         ],
       },
       { type: 'illustration', illustration: 'wheel-torque', caption: 'Orange: the push at the tyre. Cyan: the road speed — same engine, same 4,000 RPM. Click each gear and watch one fall as the other rises.' },
-      { type: 'illustration', illustration: 'gear-trade', caption: 'The same torque in; what comes out of each gear.' },
+      { type: 'illustration', illustration: 'gear-trade', deeper: 'every gear compared', caption: 'The same torque in; what comes out of each gear.' },
       {
         type: 'keyPoints',
         heading: 'Remember',
@@ -988,8 +988,8 @@ export const basicsLessons: Lesson[] = [
         ],
       },
       { type: 'illustration', illustration: 'front-brake', caption: 'Squeeze the lever: the pads first close a small gap, then pressure builds.' },
-      { type: 'illustration', illustration: 'drum-brake', caption: 'Many commuter motorcycles brake the rear wheel with a drum: press the pedal and the cam spreads the shoes against the inside of the drum.' },
-      { type: 'illustration', illustration: 'cbs-layout', caption: 'Combined braking (CBS): the rear pedal also applies part of the front brake. The exact layout varies between motorcycles.' },
+      { type: 'illustration', illustration: 'drum-brake', deeper: 'drum brakes', caption: 'Many commuter motorcycles brake the rear wheel with a drum: press the pedal and the cam spreads the shoes against the inside of the drum.' },
+      { type: 'illustration', illustration: 'cbs-layout', deeper: 'combined braking (CBS)', caption: 'Combined braking (CBS): the rear pedal also applies part of the front brake. The exact layout varies between motorcycles.' },
       { type: 'cockpit', scenario: 'brakes-drill', caption: 'Watch the front brake, then the rear, then both together to a stop — and how the fork dives.' },
       { type: 'cta', to: '/simulators/cockpit?practice=brakes-drill&from=/learn/basics/understanding-brakes', title: 'Practise it in the cockpit', text: 'Try the front brake, the rear brake and both together, and watch the load transfer.' },
       {
@@ -1110,7 +1110,7 @@ export const basicsLessons: Lesson[] = [
           'The overall reduction is the product of the stages: primary ratio × gear ratio × final drive ratio. With a primary of 3.35, first gear at 3.00 and a 3 : 1 final drive, the engine turns about 30 times for each turn of the rear wheel. In fifth, at 0.96, it is about 9.6 times.',
         ],
       },
-      { type: 'illustration', illustration: 'chain-drive', caption: 'The final drive: the 45-tooth rear sprocket turns once for every three turns of the 15-tooth front sprocket.' },
+      { type: 'illustration', illustration: 'chain-drive', deeper: 'inside the chain drive', caption: 'The final drive: the 45-tooth rear sprocket turns once for every three turns of the 15-tooth front sprocket.' },
       {
         type: 'terms',
         heading: 'Key terms',
