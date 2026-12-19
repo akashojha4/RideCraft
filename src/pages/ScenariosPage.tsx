@@ -4,11 +4,16 @@ import { Stagger, StaggerItem } from '@/components/motion/Reveal'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { Container } from '@/components/ui/Container'
+import { Disclosure } from '@/components/ui/Disclosure'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { progressiveGroups } from '@/content/academy'
 import { scenarios } from '@/content/scenarios'
 import { progressiveScenarios } from '@/content/scenarios/progressive'
 import { useProgress } from '@/lib/progress/store'
+
+/** The harder versions are listed once, under their event, instead of again in the main grid. */
+const harder = new Set(progressiveScenarios.map((s) => s.id))
+const everyday = scenarios.filter((s) => !harder.has(s.id))
 
 export default function ScenariosPage() {
   const solved = Object.keys(useProgress().scenariosSolved)
@@ -16,9 +21,8 @@ export default function ScenariosPage() {
     <Container className="py-14 sm:py-20">
       <SectionHeading
         as="h1"
-        eyebrow="Real-world scenarios"
         title="Decide what to do — then see what happens"
-        description={`${scenarios.length - progressiveScenarios.length} everyday situations from real roads, then ${progressiveScenarios.length} harder versions of the same events — ${scenarios.length} in all. Each decision is played out with the same physics as the simulators, so you see exactly why one choice is safe and another isn’t. Advanced rows are still knowledge and animation — not a licence to try this on the road without an instructor.`}
+        description="Everyday situations from real roads. Choose what you would do, then see why one choice is safe and another isn’t."
       />
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink-muted">
         <p className="tabular font-mono" data-solved>
@@ -27,7 +31,7 @@ export default function ScenariosPage() {
         <p>Drawn for left-hand traffic, as in India and the UK. The physics is the same everywhere.</p>
       </div>
       <Stagger className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {scenarios.map((s) => (
+        {everyday.map((s) => (
           <StaggerItem key={s.id}>
             <Link to={`/scenarios/${s.id}`} className="block h-full">
               <Card interactive className="flex h-full flex-col gap-3 p-5">
@@ -53,18 +57,19 @@ export default function ScenariosPage() {
       <SectionHeading
         className="mt-20"
         as="h2"
-        eyebrow="Same event, harder each time"
-        title="Ten progressive groups"
-        description="A beginner version, then the same problem with less time or worse grip, then with traffic behind you. Every row has a unique decision you can play. After some of them, a straight-road cockpit ride is offered too. Advanced is still knowledge and animation — not a licence."
+        title="Ready for harder ones?"
+        description="The same events with less time, less grip or someone close behind. This is for judgement, not a licence to try them on the road."
       />
-      <div className="mt-8 grid gap-4">
+      <div className="mt-8 grid gap-2">
         {progressiveGroups.map((g) => (
-          <Card key={g.id} className="p-5">
-            <h3 className="text-lg font-semibold text-ink">{g.title}</h3>
+          <Disclosure key={g.id} title={g.title} hint={`${g.stages.length} levels`}>
             <ol className="mt-3 grid gap-3 sm:grid-cols-3">
               {g.stages.map((s) => (
                 <li key={s.level} className="rounded-xl border border-line bg-bg p-3">
-                  <Badge>{s.level}</Badge>
+                  <span className="flex items-center justify-between gap-2">
+                    <Badge>{s.level}</Badge>
+                    {s.scenarioId && solved.includes(s.scenarioId) && <CircleCheck className="size-4 text-ok-400" aria-label="Solved" />}
+                  </span>
                   <p className="mt-2 text-sm font-medium text-ink">{s.title}</p>
                   <p className="mt-1 text-xs text-ink-muted">{s.happening}</p>
                   {s.scenarioId ? (
@@ -77,7 +82,7 @@ export default function ScenariosPage() {
                 </li>
               ))}
             </ol>
-          </Card>
+          </Disclosure>
         ))}
       </div>
     </Container>

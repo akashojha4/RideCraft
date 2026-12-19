@@ -8,6 +8,7 @@ import type { LearningModule, Lesson, LessonBlock as Block } from '@/content/typ
 import { cn } from '@/lib/cn'
 import { progress } from '@/lib/progress/store'
 import { KnowledgeCheck } from './KnowledgeCheck'
+import { Disclosure } from '@/components/ui/Disclosure'
 import { LessonBlock } from './LessonBlock'
 import { trackLessonCompleted, trackLessonStarted } from '@/lib/analytics/lessonEvents'
 
@@ -40,7 +41,8 @@ export function LessonView({
 }) {
   const outline = lesson.blocks
     .map((block, i) => {
-      const heading = blockHeading(block)
+      // Folded extras stay out of the outline: it lists what everyone should read.
+      const heading = block.deeper ? undefined : blockHeading(block)
       return heading ? { heading, id: `${slug(heading)}-${i}`, blockIndex: i } : null
     })
     .filter((x) => x !== null)
@@ -105,7 +107,13 @@ export function LessonView({
             <div className="space-y-10">
               {lesson.blocks.map((block, i) => (
                 <Reveal key={i}>
-                  <LessonBlock block={block} anchorId={anchorFor(i)} />
+                  {block.deeper ? (
+                    <Disclosure title={`Go deeper: ${block.deeper}`} hint="Optional">
+                      <LessonBlock block={block} />
+                    </Disclosure>
+                  ) : (
+                    <LessonBlock block={block} anchorId={anchorFor(i)} />
+                  )}
                 </Reveal>
               ))}
             </div>
@@ -154,7 +162,7 @@ export function PagerLink({
   direction: 'previous' | 'next'
 }) {
   const isNext = direction === 'next'
-  const to = target ? lessonPath(target.module.id, target.lesson.id) : '/learn'
+  const to = target ? (target.path ?? lessonPath(target.module.id, target.lesson.id)) : '/learn'
   const label = target ? target.lesson.title : isNext ? 'Back to the path' : 'The path'
 
   return (

@@ -418,7 +418,7 @@ export const handlingLessons: Lesson[] = [
           'Roll the throttle on progressively as the motorcycle stands up on the exit.',
         ],
       },
-      { type: 'illustration', illustration: 'weight-transfer', caption: 'From the basics module: how far the load moves forward under braking.' },
+      { type: 'illustration', illustration: 'weight-transfer', deeper: 'load transfer in a straight line', caption: 'From the basics module: how far the load moves forward under braking.' },
       {
         type: 'example',
         body: [

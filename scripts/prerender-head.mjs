@@ -47,10 +47,10 @@ try {
     return [...out].filter((f) => !already.has(f))
   }
   const PAGE_MODULE = {
-    '/': 'HomePage', '/learn': 'LearnPage', '/challenges': 'ChallengesPage', '/simulators': 'SimulatorsPage', '/simulators/starting': 'StartingSimulatorPage',
+    '/': 'HomePage', '/learn': 'LearnPage', '/learn/topics': 'TopicsPage', '/practise': 'PractisePage', '/challenges': 'ChallengesPage', '/simulators': 'SimulatorsPage', '/simulators/starting': 'StartingSimulatorPage',
     '/simulators/cockpit': 'RiderCockpitPage', '/simulators/clutch-explorer': 'ClutchExplorerPage', '/simulators/clutch-throttle': 'ClutchThrottleSimulatorPage',
     '/simulators/gears': 'GearShiftingSimulatorPage', '/simulators/ride-and-stop': 'RideStopSimulatorPage', '/anatomy': 'AnatomyPage', '/scenarios': 'ScenariosPage',
-    '/checklist': 'ChecklistPage', '/glossary': 'GlossaryPage', '/progress': 'ProgressPage', '/progress/assessment': 'AssessmentPage',
+    '/checklist': 'ChecklistPage', '/glossary': 'GlossaryPage', '/feedback': 'FeedbackPage', '/progress': 'ProgressPage', '/progress/assessment': 'AssessmentPage',
   }
   const pageModule = (p) => PAGE_MODULE[p] ?? (p.startsWith('/learn/phase/') ? 'PhasePage' : p.startsWith('/scenarios/') ? 'ScenarioPage' : p.split('/').length === 4 ? 'LessonPage' : 'ModulePage')
   const modulePreloads = (p) => chunksFor(`src/pages/${pageModule(p)}.tsx`).map((f) => `<link rel="modulepreload" crossorigin href="/${f}" />`).join('\n    ')

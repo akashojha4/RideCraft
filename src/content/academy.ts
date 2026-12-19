@@ -156,6 +156,25 @@ export const academyPhases: readonly AcademyPhase[] = [
   },
 ]
 
+/**
+ * The short way in: the few lessons a complete beginner needs to understand a first practice
+ * session. All of them are also on the full path, which carries on from there.
+ */
+export const firstRideTrack = {
+  id: 'first-ride',
+  title: 'First ride essentials',
+  goal: 'Know the controls, get the right kit, then learn to move off and stop.',
+  practise: 'For practice in a closed area with a qualified instructor. Not enough on its own for a public road.',
+  lessons: [
+    { moduleId: 'basics', lessonId: 'motorcycle-controls' },
+    { moduleId: 'pre-ride', lessonId: 'protective-equipment' },
+    { moduleId: 'first-ride', lessonId: 'getting-on' },
+    { moduleId: 'basics', lessonId: 'understanding-clutch' },
+    { moduleId: 'riding-situations', lessonId: 'starting-and-moving-off' },
+    { moduleId: 'riding-situations', lessonId: 'stopping-without-stalling' },
+  ] as readonly AcademyRef[],
+} as const
+
 export const academyPath: readonly AcademyRef[] = academyPhases.flatMap((p) => p.lessons)
 
 export const academyRefKey = (moduleId: string, lessonId: string) => `${moduleId}/${lessonId}`

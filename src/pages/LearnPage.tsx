@@ -1,169 +1,173 @@
-import { ArrowRight, BookOpen, BookText, Clock, Gauge, TrafficCone } from 'lucide-react'
+import { ArrowRight, BookText, Check, ChevronDown, LayoutGrid } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Stagger, StaggerItem } from '@/components/motion/Reveal'
-import { Badge } from '@/components/ui/Badge'
-import { Card } from '@/components/ui/Card'
 import { Container } from '@/components/ui/Container'
+import { ProgressBar } from '@/components/ui/ProgressBar'
 import { SectionHeading } from '@/components/ui/SectionHeading'
-import { academyPhases, phasePath } from '@/content/academy'
-import { coreModules, getLesson, lessonPath, moduleMinutes, nextLesson, visibleModules } from '@/content/curriculum'
+import { academyPath, academyPhases, firstRideTrack, type AcademyRef } from '@/content/academy'
+import { coreModules, getLesson, lessonPath, moduleMinutes, nextLesson, trackLessonPath } from '@/content/curriculum'
+import { cn } from '@/lib/cn'
+import { hours } from '@/lib/duration'
 import { useProgress } from '@/lib/progress/store'
 
-const hours = (minutes: number) => (minutes < 60 ? `${minutes} min` : `about ${Math.round(minutes / 60)} h`)
+const refKey = (s: AcademyRef) => `${s.moduleId}/${s.lessonId}`
+const trackKeys = new Set(firstRideTrack.lessons.map(refKey))
+const trackMinutes = firstRideTrack.lessons.reduce((n, s) => n + (getLesson(s.moduleId, s.lessonId)?.lesson.durationMinutes ?? 0), 0)
+const coreMinutes = coreModules.reduce((n, m) => n + moduleMinutes(m), 0)
 
+/** One clear next step, then the path: only the current phase is open. */
 export default function LearnPage() {
   const { lessons } = useProgress()
   const isDone = (m: string, l: string) => !!lessons[`${m}/${l}`]?.completedAt
   const upNext = nextLesson(isDone)
-  const started = Object.values(lessons).some((r) => r?.completedAt)
-  const coreMinutes = coreModules.reduce((n, m) => n + moduleMinutes(m), 0)
-  const currentPhaseId = upNext?.place.phaseId
-  const { hash } = useLocation()
-  useEffect(() => {
-    const id = hash.replace(/^#/, '')
-    if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [hash])
-  return (
-    <Container className="py-14 sm:py-20">
-      <SectionHeading
-        as="h1"
-        eyebrow="Curriculum"
-        title="Learn to ride, from the machine up"
-        description={`Eight phases, from the machine on the stand to roadcraft. Open any phase or lesson — the suggested order is only a guide. The core course takes ${hours(coreMinutes)}. Passing quizzes is not a licence.`}
-      />
+  const completed = Object.keys(lessons).filter((k) => lessons[k]?.completedAt)
+  const started = completed.length > 0
+  const pathDone = academyPath.filter((s) => isDone(s.moduleId, s.lessonId)).length
 
-      {upNext && (
-        <Link
-          to={upNext.path}
-          data-next-lesson
-          className="group mt-10 flex flex-col gap-3 rounded-2xl border border-ignition-500/40 bg-gradient-to-br from-ignition-950/70 to-surface p-6 transition-colors hover:border-ignition-500/70 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="space-y-1">
-            <p className="font-mono text-xs tracking-[0.16em] text-ignition-400 uppercase">{started ? 'Continue where you left off' : 'Start here'}</p>
-            <p className="text-xl font-semibold text-ink">{upNext.lesson.title}</p>
-            <p className="text-sm text-ink-muted">
-              {upNext.place.title} · lesson {upNext.place.step} of {upNext.place.of} · {upNext.lesson.durationMinutes} min
-            </p>
-          </div>
-          <span className="inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-xl bg-ignition-500 px-5 text-sm font-medium text-bg group-hover:bg-ignition-400 sm:self-auto">
-            {started ? 'Continue' : 'Start the first lesson'} <ArrowRight className="size-4" aria-hidden />
-          </span>
-        </Link>
+  // The short track is offered until it is finished, or until the learner has gone their own way along the full path.
+  const trackNext = firstRideTrack.lessons.find((s) => !isDone(s.moduleId, s.lessonId))
+  const trackDone = firstRideTrack.lessons.filter((s) => isDone(s.moduleId, s.lessonId)).length
+  const onTrack = !!trackNext && completed.every((k) => trackKeys.has(k))
+  const trackLesson = trackNext && getLesson(trackNext.moduleId, trackNext.lessonId)?.lesson
+
+  const { hash } = useLocation()
+  const hashPhase = hash.replace(/^#phase-/, '')
+  useEffect(() => {
+    const el = hash ? document.getElementById(hash.slice(1)) : null
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [hash])
+
+  return (
+    <Container className="max-w-4xl py-10 sm:py-14">
+      <SectionHeading as="h1" title="Learn to ride" description="One lesson at a time, at your own pace. Free, with no sign-up." />
+
+      {onTrack && trackLesson && trackNext ? (
+        <section aria-labelledby="track-title" data-first-ride-track className="mt-8 rounded-2xl border border-ignition-500/40 bg-gradient-to-br from-ignition-950/70 to-surface p-5 sm:p-8">
+          <p className="text-sm font-medium text-ignition-400">{trackDone > 0 ? `${trackDone} of ${firstRideTrack.lessons.length} lessons done` : 'New to riding? Start here'}</p>
+          <h2 id="track-title" className="mt-1 text-2xl font-semibold text-ink sm:text-3xl">
+            {firstRideTrack.title}
+          </h2>
+          <p className="mt-2 text-ink-muted">
+            {firstRideTrack.goal} {firstRideTrack.lessons.length} lessons, {hours(trackMinutes)}.
+          </p>
+          <ol className="mt-5 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+            {firstRideTrack.lessons.map((s, i) => {
+              const done = isDone(s.moduleId, s.lessonId)
+              return (
+                <li key={refKey(s)}>
+                  <Link to={trackLessonPath(s.moduleId, s.lessonId)} className="flex min-h-10 items-center gap-3 text-sm text-ink-muted hover:text-ink">
+                    <StepMark n={i + 1} done={done} current={s === trackNext} />
+                    <span className={cn(s === trackNext && 'font-medium text-ink')}>{getLesson(s.moduleId, s.lessonId)?.lesson.title}</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ol>
+          <Link
+            to={trackLessonPath(trackNext.moduleId, trackNext.lessonId)}
+            data-next-lesson
+            className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-ignition-500 px-6 font-medium text-bg hover:bg-ignition-400"
+          >
+            {trackDone > 0 ? `Continue: ${trackLesson.title}` : 'Start the first lesson'} <ArrowRight className="size-4 shrink-0" aria-hidden />
+          </Link>
+          <p className="mt-4 text-sm text-ink-subtle">{firstRideTrack.practise}</p>
+        </section>
+      ) : (
+        upNext && (
+          <Link
+            to={upNext.path}
+            data-next-lesson
+            className="group mt-8 flex flex-col gap-4 rounded-2xl border border-ignition-500/40 bg-gradient-to-br from-ignition-950/70 to-surface p-5 transition-colors hover:border-ignition-500/70 sm:flex-row sm:items-center sm:justify-between sm:p-8"
+          >
+            <span>
+              <span className="block text-sm font-medium text-ignition-400">{started ? 'Continue where you left off' : 'Start here'}</span>
+              <span className="mt-1 block text-2xl font-semibold text-ink">{upNext.lesson.title}</span>
+              <span className="mt-1 block text-sm text-ink-muted">
+                {upNext.place.title} · lesson {upNext.place.step} of {upNext.place.of} · {upNext.lesson.durationMinutes} min
+              </span>
+            </span>
+            <span className="inline-flex h-12 shrink-0 items-center gap-2 self-start rounded-xl bg-ignition-500 px-6 font-medium text-bg group-hover:bg-ignition-400 sm:self-auto">
+              Continue <ArrowRight className="size-4" aria-hidden />
+            </span>
+          </Link>
+        )
       )}
 
-      <ol className="mt-12 space-y-4">
+      <div id="course" className="mt-14 flex scroll-mt-24 flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-semibold text-ink">The full course</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            {academyPhases.length} phases, {hours(coreMinutes)} in all. Follow the order, or open any lesson.
+          </p>
+        </div>
+        {pathDone > 0 && (
+          <p className="tabular text-sm text-ink-muted">
+            {pathDone} of {academyPath.length} lessons done
+          </p>
+        )}
+      </div>
+
+      <ol className="mt-5 space-y-2">
         {academyPhases.map((phase, i) => {
           const done = phase.lessons.filter((s) => isDone(s.moduleId, s.lessonId)).length
-          const next = phase.lessons.find((s) => !isDone(s.moduleId, s.lessonId))
           const complete = done === phase.lessons.length
-          const nextTitle = next ? getLesson(next.moduleId, next.lessonId)?.lesson.title : undefined
+          const current = !onTrack && upNext?.place.phaseId === phase.id
           return (
-            <li id={`phase-${phase.id}`} key={phase.id} className="rounded-2xl border border-line bg-surface p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="tabular font-mono text-xs text-ink-subtle">Phase {String(i + 1).padStart(2, '0')}</p>
-                  <h2 className="mt-1 text-lg font-semibold text-ink">
-                    <Link to={phasePath(phase.id)} className="hover:text-ignition-300">
-                      {phase.title}
-                    </Link>
-                  </h2>
-                  <p className="mt-1 text-sm text-ink-muted">{phase.goal}</p>
-                  <p className="mt-1 text-xs text-ink-subtle">{phase.practise}</p>
+            <li key={phase.id} id={`phase-${phase.id}`} className="scroll-mt-24">
+              <details key={`${phase.id}-${hashPhase === phase.id}`} open={current || hashPhase === phase.id} className={cn('group rounded-2xl border bg-surface', current ? 'border-line-strong' : 'border-line')}>
+                <summary className="flex min-h-16 cursor-pointer list-none items-center gap-4 rounded-2xl px-4 py-3 hover:bg-surface-raised sm:px-5 [&::-webkit-details-marker]:hidden">
+                  <StepMark n={i + 1} done={complete} current={current} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-display font-semibold text-ink">{phase.title}</span>
+                    {done > 0 && !complete && <ProgressBar value={done} max={phase.lessons.length} label={`${phase.title}: ${done} of ${phase.lessons.length} lessons done`} className="mt-2 max-w-40" />}
+                  </span>
+                  <span className="tabular shrink-0 text-sm text-ink-subtle">{done > 0 ? `${done} of ${phase.lessons.length}` : `${phase.lessons.length} lessons`}</span>
+                  <ChevronDown className="size-4 shrink-0 text-ink-subtle transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <div className="px-4 pb-5 sm:pr-5 sm:pl-16">
+                  <p className="text-sm text-ink-muted">{phase.goal}</p>
+                  <p className="mt-1 text-sm text-ink-subtle">Where to practise: {phase.practise}</p>
+                  <ol className="mt-3 grid gap-x-6 sm:grid-cols-2">
+                    {phase.lessons.map((s) => {
+                      const lessonDone = isDone(s.moduleId, s.lessonId)
+                      return (
+                        <li key={refKey(s)}>
+                          <Link to={lessonPath(s.moduleId, s.lessonId)} className="flex min-h-10 items-center gap-2.5 text-sm text-ink-muted hover:text-ink">
+                            {lessonDone ? <Check className="size-4 shrink-0 text-ok-400" aria-label="Done" /> : <span className="mx-[5px] size-1.5 shrink-0 rounded-full bg-line-strong" aria-hidden />}
+                            {getLesson(s.moduleId, s.lessonId)?.lesson.title ?? s.lessonId}
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ol>
                 </div>
-                <Badge tone={complete ? 'ok' : currentPhaseId === phase.id ? 'ignition' : undefined}>
-                  {done} of {phase.lessons.length}
-                </Badge>
-              </div>
-              <ol className="mt-4 space-y-1">
-                {phase.lessons.map((step, n) => {
-                  const found = getLesson(step.moduleId, step.lessonId)
-                  const title = found?.lesson.title ?? step.lessonId
-                  return (
-                    <li key={`${step.moduleId}/${step.lessonId}`} className="flex gap-2 text-sm">
-                      <span className="tabular w-5 shrink-0 font-mono text-xs text-ink-subtle">{n + 1}.</span>
-                      <Link
-                        to={lessonPath(step.moduleId, step.lessonId)}
-                        className={isDone(step.moduleId, step.lessonId) ? 'text-ok-400 hover:text-ok-300' : 'text-ink-muted hover:text-ink'}
-                      >
-                        {title}
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ol>
-              <Link to={phasePath(phase.id)} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-ignition-400">
-                {complete ? 'Review this phase' : done === 0 ? 'Open this phase' : 'Continue this phase'}
-                {!complete && nextTitle ? `: ${nextTitle}` : ''} <ArrowRight className="size-4" aria-hidden />
-              </Link>
+              </details>
             </li>
           )
         })}
       </ol>
 
-      <p className="mt-10 font-mono text-xs tracking-[0.16em] text-ink-subtle uppercase">Browse by topic</p>
-      <Stagger className="mt-4 grid gap-4 sm:grid-cols-2">
-        {visibleModules.map((m) => {
-          const available = m.lessons.length > 0
-          const done = m.lessons.filter((l) => isDone(m.id, l.id)).length
-          const number = coreModules.indexOf(m) + 1
-          return (
-            <StaggerItem key={m.id}>
-              <Link to={`/learn/${m.id}`} className="block h-full">
-                <Card interactive className="flex h-full flex-col gap-4 p-6">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="tabular font-mono text-xs text-ink-subtle">{m.optional ? 'Optional · go deeper' : `Topic ${String(number).padStart(2, '0')}`}</span>
-                    {available ? (
-                      <span className="flex items-center gap-2">
-                        <Badge>
-                          <Clock className="size-3" aria-hidden /> {hours(moduleMinutes(m))}
-                        </Badge>
-                        <Badge tone={m.optional ? undefined : 'ok'}>
-                          <BookOpen className="size-3" aria-hidden /> {m.lessons.length} lessons
-                        </Badge>
-                      </span>
-                    ) : (
-                      <Badge>Coming soon</Badge>
-                    )}
-                  </div>
-                  <h2 className="text-xl font-semibold text-ink">{m.title}</h2>
-                  <p className="flex-1 text-ink-muted">{m.description}</p>
-                  {available && done > 0 && (
-                    <p className="tabular font-mono text-xs text-ok-400" data-module-done>
-                      {done} of {m.lessons.length} completed
-                    </p>
-                  )}
-                  <span className="flex items-center gap-1.5 text-sm font-medium text-ignition-400">
-                    {!available ? 'See what’s planned' : done === m.lessons.length ? 'Review topic' : done > 0 ? 'Open topic' : 'Open topic'} <ArrowRight className="size-4" aria-hidden />
-                  </span>
-                </Card>
-              </Link>
-            </StaggerItem>
-          )
-        })}
-      </Stagger>
-
-      <Link to="/glossary" className="mt-8 flex items-center gap-3 rounded-2xl border border-line bg-surface p-5 text-sm text-ink-muted hover:border-line-strong">
-        <BookText className="size-5 shrink-0 text-ignition-400" aria-hidden />
-        <span className="flex-1">
-          <span className="text-ink">New to the words?</span> The glossary explains clutch, friction zone, countersteering and the rest in plain language, and links each one to its lesson.
-        </span>
-        <ArrowRight className="size-4 shrink-0" aria-hidden />
-      </Link>
-      <Link to="/challenges" className="mt-4 flex items-center gap-3 rounded-2xl border border-line bg-surface p-5 text-sm text-ink-muted hover:border-line-strong">
-        <TrafficCone className="size-5 shrink-0 text-caution-400" aria-hidden />
-        <span className="flex-1">
-          <span className="text-ink">Practical challenges.</span> Rehearse starts, stops, a hill and an emergency brake in the cockpit — then repeat the ones that need a real motorcycle with an instructor.
-        </span>
-        <ArrowRight className="size-4 shrink-0" aria-hidden />
-      </Link>
-      <Link to="/simulators" className="mt-4 flex items-center gap-3 rounded-2xl border border-line bg-surface p-5 text-sm text-ink-muted hover:border-line-strong">
-        <Gauge className="size-5 shrink-0 text-coolant-400" aria-hidden />
-        <span className="flex-1">
-          <span className="text-ink">Want hands-on practice alongside the lessons?</span> The simulators let you start the engine, find the clutch’s biting point, change gear and brake — in the order a new rider learns them.
-        </span>
-        <ArrowRight className="size-4 shrink-0" aria-hidden />
-      </Link>
+      <nav aria-label="Other ways to learn" className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+        <Link to="/learn/topics" className="inline-flex min-h-10 items-center gap-2 text-ink-muted hover:text-ink">
+          <LayoutGrid className="size-4 text-ignition-400" aria-hidden /> Browse by topic
+        </Link>
+        <Link to="/glossary" className="inline-flex min-h-10 items-center gap-2 text-ink-muted hover:text-ink">
+          <BookText className="size-4 text-ignition-400" aria-hidden /> Glossary of riding terms
+        </Link>
+      </nav>
     </Container>
+  )
+}
+
+function StepMark({ n, done, current }: { n: number; done: boolean; current: boolean }) {
+  return (
+    <span
+      className={cn(
+        'tabular flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs',
+        done ? 'border-ok-500/40 bg-ok-950 text-ok-400' : current ? 'border-ignition-500 bg-ignition-950 text-ignition-300' : 'border-line-strong text-ink-muted',
+      )}
+    >
+      {done ? <Check className="size-3.5" aria-label="Done" /> : n}
+    </span>
   )
 }

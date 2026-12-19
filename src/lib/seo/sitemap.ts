@@ -16,6 +16,8 @@ export const SITE_URL = 'https://www.ridecraft.in'
 export const STATIC_PATHS = [
   '/',
   '/learn',
+  '/learn/topics',
+  '/practise',
   '/challenges',
   '/simulators',
   '/simulators/starting',
@@ -34,6 +36,7 @@ export const STATIC_PATHS = [
 export const EXCLUDED_PATHS: Record<string, string> = {
   '/progress': 'personal: built from progress saved in the visitor’s browser',
   '/progress/assessment': 'personal: a knowledge test whose questions are drawn afresh each time',
+  '/feedback': 'a contact form: nothing to find in search',
   '/design-system': 'internal: only served while developing',
 }
 

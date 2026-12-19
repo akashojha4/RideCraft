@@ -11,7 +11,7 @@ import type { SituationTeaching } from './situations/types'
  * id from the illustration registry rather than embedded directly.
  */
 
-export type LessonBlock =
+type BlockContent =
   | { type: 'concept'; heading: string; body: string[] }
   | { type: 'keyPoints'; heading?: string; points: string[] }
   | { type: 'illustration'; illustration: IllustrationId; caption?: string }
@@ -25,6 +25,9 @@ export type LessonBlock =
   | { type: 'cta'; to: string; title: string; text: string }
   /** Live cockpit demonstration of a guided scenario, then a link to practise it. */
   | { type: 'cockpit'; scenario: string; caption?: string }
+
+/** `deeper` names an optional extra: the block is folded under "Go deeper: …". Never use it for safety advice or anything the quiz asks. */
+export type LessonBlock = BlockContent & { deeper?: string }
 
 export interface QuizOption {
   id: string

@@ -1,12 +1,15 @@
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { LessonView } from '@/components/lesson/LessonView'
 import { SituationLessonView } from '@/components/situations/SituationLessonView'
-import { getLesson } from '@/content/curriculum'
+import { firstRideTrack } from '@/content/academy'
+import { getLesson, getTrackLesson } from '@/content/curriculum'
 import NotFoundPage from './NotFoundPage'
 
 export default function LessonPage() {
   const { moduleId, lessonId } = useParams()
-  const found = getLesson(moduleId, lessonId)
+  const [params] = useSearchParams()
+  const onTrack = params.get('track') === firstRideTrack.id ? getTrackLesson(moduleId, lessonId) : undefined
+  const found = onTrack ?? getLesson(moduleId, lessonId)
   if (!found) return <NotFoundPage />
   // A Riding Situations lesson is taught in its own seven sections around a cockpit scenario.
   if (found.lesson.situation) return <SituationLessonView key={`${found.module.id}/${found.lesson.id}`} {...found} />
